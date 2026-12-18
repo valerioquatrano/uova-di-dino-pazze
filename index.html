@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><script src="/giochi-junior/ej.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Uova di dino pazze</title>
+<style>
+/* Uova di dino pazze: una sola pagina, nessuna libreria, nessun font scaricato.
+   Base: la pagina di prova prova-scena.html (EIN-3627, commento 621b724e).
+   Carattere: Andika Bold se installato; altrimenti Arial Rounded MT Bold, poi Arial. */
+:root{--carta:#F3EAD7;--cont:#3B3550;--testo:#2E3A59;--giallo:#F6D55C;
+  --font:Andika,"Andika Bold","Arial Rounded MT Bold","Arial Rounded MT",Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--carta);overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#palco{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:var(--carta);overflow:hidden}
+.scritta{pointer-events:none;position:absolute;font-family:var(--font);font-weight:700;color:var(--testo);text-align:center;
+  white-space:nowrap;margin:0;transform-origin:50% 50%}
+.s96{font-size:96px;line-height:96px;height:96px}
+.s64{font-size:64px;line-height:64px;height:64px}
+.s48{font-size:48px;line-height:48px;height:48px}
+.nascosto{display:none!important}
+.pezzo{position:absolute}
+.pezzo .dis{position:absolute;transform-origin:50% 74%}
+.pezzo svg,.nido-scelta>svg{width:100%;height:100%;display:block;overflow:visible}
+.numero{position:absolute;left:0;right:0;font-family:var(--font);font-weight:700;color:var(--testo);text-align:center;margin:0}
+/* luce della prova: giallo che pulsa; spenta quando l'attività è «occupata» */
+.luce{background:var(--giallo);box-shadow:0 0 0 5px rgba(246,213,92,.55);animation:pulsa 1.6s ease-in-out infinite;cursor:pointer}
+@keyframes pulsa{50%{box-shadow:0 0 0 10px rgba(246,213,92,.25)}}
+.tasto{position:absolute;border-radius:28px;border:4px solid var(--cont)}
+.scelta{position:absolute;border-radius:28px;background:#FFF6D9}
+.scelta.luce{background:#FFF6D9;box-shadow:0 0 0 8px var(--giallo),0 0 0 14px rgba(246,213,92,.45)}
+@keyframes pulsaScelta{50%{box-shadow:0 0 0 8px var(--giallo),0 0 0 22px rgba(246,213,92,.2)}}
+.scelta.luce{animation:pulsaScelta 1.6s ease-in-out infinite}
+.scelta.lampo{animation:lampoGiusto .45s steps(2) infinite!important;box-shadow:0 0 0 10px #4FA14A,0 0 0 18px rgba(79,161,74,.5)!important}
+@keyframes lampoGiusto{50%{background:#CFEBC6}}
+.cella{width:160px;height:160px;top:900px}
+.posto{position:absolute;border:6px dashed var(--cont);border-radius:28px}
+.posto .scritta{left:0;right:0;top:50%;margin-top:-48px}
+.coriandolo{position:absolute;border-radius:50%;border:2px solid var(--cont);pointer-events:none}
+.schizzo{position:absolute;border-radius:50%;border:2px solid var(--cont);pointer-events:none}
+#alta{position:absolute;left:0;top:0;width:1920px;height:130px}
+#casa{left:30px;top:18px;width:100px;height:96px}
+#percorso{position:absolute;left:800px;top:40px;width:320px;height:80px;overflow:visible}
+#stop{position:absolute;left:1756px;top:18px;width:140px;height:96px;border:4px solid var(--cont);border-radius:24px;background:#D7263D;
+  cursor:pointer;padding:0;z-index:30}
+#stop .scritta{position:static;display:block;color:#FFFFFF;font-size:44px;line-height:88px;height:88px}
+#pausa{position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(243,234,215,.94);z-index:20}
+#riprendi{left:860px;top:440px;width:200px;height:200px}
+#avanti{left:1720px;top:900px;width:160px;height:160px}
+#sfondo-festa{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+#festa{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none;z-index:10}
+#fine{position:absolute;left:0;top:130px;width:1920px;height:950px}
+#badge{position:absolute;left:590px;top:20px;width:740px;height:481px;border:8px solid var(--cont);border-radius:28px;overflow:hidden;background:#FFFFFF;box-sizing:content-box}
+#badge svg{display:block;width:740px;height:481px}
+#badge-nome{left:160px;top:560px;width:1600px}
+#casa-fine{left:880px;top:700px;width:160px;height:160px}
+
+.pezzo .dis svg{filter:drop-shadow(0 7px 0 rgba(59,53,80,.2))}
+@keyframes galleggia{0%,100%{translate:0 0}50%{translate:0 -10px}}
+#area>.pezzo,.gruppo-uova>.pezzo{animation:galleggia 2.4s ease-in-out infinite}
+#area>.pezzo:nth-child(2n),.gruppo-uova>.pezzo:nth-child(2n){animation-delay:-1.2s}
+#area>.pezzo:nth-child(3n),.gruppo-uova>.pezzo:nth-child(3n){animation-delay:-.6s}
+#freccia-continua{position:absolute;left:920px;top:838px;width:80px;height:70px;animation:rimbalza .8s ease-in-out infinite}
+@keyframes rimbalza{50%{transform:translateY(12px)}}
+#continua.forte{box-shadow:0 0 0 12px var(--giallo),0 0 0 26px rgba(246,213,92,.6);animation:pulsaForte .8s ease-in-out infinite}
+@keyframes pulsaForte{50%{box-shadow:0 0 0 12px var(--giallo),0 0 0 40px rgba(246,213,92,.15)}}
+</style>
+</head>
+<body>
+<svg id="difs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs></defs></svg>
+<div id="palco">
+<div id="sfondo-festa"></div>
+  <div id="area"></div>
+  <div id="fascia"></div>
+  <p id="domanda" class="scritta s96" style="left:40px;top:150px;width:1840px"></p>
+  <p id="scritta" class="scritta s96" style="left:580px;top:150px;width:760px"></p>
+  <p id="legge" class="scritta s48" style="left:40px;top:420px;width:1840px"></p>
+  <p id="lezione1" class="scritta s64" style="left:40px;top:490px;width:1840px"></p>
+  <p id="lezione2" class="scritta s64" style="left:40px;top:578px;width:1840px"></p>
+  <div id="avanti" class="tasto luce nascosto" role="button" aria-label="Avanti">
+    <svg viewBox="0 0 100 100" width="152" height="152"><polygon points="36,24 76,50 36,76" fill="#8CCB7E" stroke="#3B3550" stroke-width="4" stroke-linejoin="round"/></svg>
+  </div>
+  <div id="fine" class="nascosto">
+    <div id="badge"></div>
+    <p id="badge-nome" class="scritta s48"></p>
+    <div id="casa-fine" class="tasto luce" role="button" aria-label="Torna alla home"></div>
+  </div>
+  <div id="festa"></div>
+  <div id="alta">
+    <div id="casa" class="tasto luce" role="button" aria-label="Torna alla home"></div>
+    <svg id="percorso" viewBox="800 40 320 80"></svg>
+  </div>
+  <div id="pausa" class="nascosto">
+    <div id="riprendi" class="tasto luce" role="button" aria-label="Riprendi">
+      <svg viewBox="0 0 100 100" width="192" height="192"><polygon points="36,24 76,50 36,76" fill="#8CCB7E" stroke="#3B3550" stroke-width="4" stroke-linejoin="round"/></svg>
+    </div>
+  </div>
+  <button id="stop" aria-label="Stop"><span class="scritta">STOP</span></button>
+</div>
+<pre id="esito-prova" style="display:none"></pre>
+<script>
+"use strict";
+/* ==================================================================
+   1. DISEGNI: nome -> codice SVG (viewBox 0 0 100 100), dalla EIN-3624.
+      «uovo-numero» = uovo liscio senza disegno (per le uova col numero).
+   ================================================================== */
+const DISEGNI = {
+  "collolungo": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"96\" rx=\"26\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g class=\"corpo\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><ellipse cx=\"44\" cy=\"76\" rx=\"20\" ry=\"12\" fill=\"#8ED1A0\"/><rect x=\"44\" y=\"26\" width=\"14\" height=\"50\" rx=\"7\" fill=\"#8ED1A0\"/><circle cx=\"51\" cy=\"46\" r=\"3\" fill=\"#7DB290\"/><circle cx=\"51\" cy=\"60\" r=\"3\" fill=\"#7DB290\"/><ellipse cx=\"58\" cy=\"22\" rx=\"18\" ry=\"12\" fill=\"#8ED1A0\"/><circle class=\"occhio\" cx=\"62\" cy=\"18\" r=\"5\" fill=\"#FFFFFF\"/></g><circle class=\"pupilla\" cx=\"63\" cy=\"19\" r=\"2.5\" fill=\"#3B3550\"/><circle class=\"narice\" cx=\"72\" cy=\"21\" r=\"1.5\" fill=\"#3B3550\"/><circle class=\"guancia\" cx=\"55\" cy=\"26\" r=\"3\" fill=\"#F7B2B7\"/><path class=\"bocca\" d=\"M70,27 A6 3 0 0 1 58,27\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></g><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M78,72 A28 22 0 0 1 22,72 Z M22,73 L29,64 L36,73 Z M36,73 L43,64 L50,73 Z M50,73 L57,64 L64,73 Z M64,73 L71,64 L78,73 Z\" fill=\"#E8806F\"/></g></svg>",
+  "tre-cornetti": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"96\" rx=\"26\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g class=\"corpo\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><ellipse cx=\"50\" cy=\"40\" rx=\"32\" ry=\"24\" fill=\"#CF9879\"/><circle cx=\"30\" cy=\"22\" r=\"5\" fill=\"#CF9879\"/><circle cx=\"50\" cy=\"15\" r=\"5\" fill=\"#CF9879\"/><circle cx=\"70\" cy=\"22\" r=\"5\" fill=\"#CF9879\"/><circle cx=\"50\" cy=\"52\" r=\"20\" fill=\"#F4B183\"/><ellipse cx=\"41\" cy=\"27\" rx=\"3.5\" ry=\"9\" fill=\"#F3EAD7\"/><ellipse cx=\"59\" cy=\"27\" rx=\"3.5\" ry=\"9\" fill=\"#F3EAD7\"/><circle class=\"occhio\" cx=\"42\" cy=\"46\" r=\"6\" fill=\"#FFFFFF\"/></g><circle class=\"pupilla\" cx=\"43\" cy=\"47\" r=\"3\" fill=\"#3B3550\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle class=\"occhio\" cx=\"58\" cy=\"46\" r=\"6\" fill=\"#FFFFFF\"/></g><circle class=\"pupilla\" cx=\"59\" cy=\"47\" r=\"3\" fill=\"#3B3550\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><ellipse cx=\"50\" cy=\"56\" rx=\"3\" ry=\"4\" fill=\"#F3EAD7\"/></g><circle class=\"guancia\" cx=\"36\" cy=\"56\" r=\"3\" fill=\"#F7B2B7\"/><circle class=\"guancia\" cx=\"64\" cy=\"56\" r=\"3\" fill=\"#F7B2B7\"/><path class=\"bocca\" d=\"M57,62 A7 4 0 0 1 43,62\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></g><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M78,72 A28 22 0 0 1 22,72 Z M22,73 L29,64 L36,73 Z M36,73 L43,64 L50,73 Z M50,73 L57,64 L64,73 Z M64,73 L71,64 L78,73 Z\" fill=\"#9BD7EE\"/></g></svg>",
+  "piastrina": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"96\" rx=\"26\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g class=\"corpo\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle cx=\"30\" cy=\"48\" r=\"8\" fill=\"#6582BB\"/><circle cx=\"44\" cy=\"42\" r=\"9\" fill=\"#6582BB\"/><circle cx=\"58\" cy=\"46\" r=\"8\" fill=\"#6582BB\"/><ellipse cx=\"46\" cy=\"64\" rx=\"26\" ry=\"18\" fill=\"#6F95D6\"/><circle cx=\"74\" cy=\"52\" r=\"13\" fill=\"#6F95D6\"/><circle class=\"occhio\" cx=\"77\" cy=\"48\" r=\"5\" fill=\"#FFFFFF\"/></g><circle class=\"pupilla\" cx=\"78\" cy=\"49\" r=\"2.5\" fill=\"#3B3550\"/><circle class=\"guancia\" cx=\"70\" cy=\"57\" r=\"3\" fill=\"#F7B2B7\"/><path class=\"bocca\" d=\"M84,57 A5 3 0 0 1 74,57\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></g><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M78,72 A28 22 0 0 1 22,72 Z M22,73 L29,64 L36,73 Z M36,73 L43,64 L50,73 Z M50,73 L57,64 L64,73 Z M64,73 L71,64 L78,73 Z\" fill=\"#8CCB7E\"/></g></svg>",
+  "bracciacorte": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"96\" rx=\"26\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g class=\"corpo\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><ellipse cx=\"50\" cy=\"66\" rx=\"22\" ry=\"20\" fill=\"#B79AD9\"/><ellipse cx=\"50\" cy=\"68\" rx=\"13\" ry=\"12\" fill=\"#F3EAD7\"/></g><polyline points=\"32,58 27,63\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"7\"/><polyline points=\"32,58 27,63\" fill=\"none\" stroke=\"#9E86BE\" stroke-width=\"5\"/><polyline points=\"68,58 73,63\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"7\"/><polyline points=\"68,58 73,63\" fill=\"none\" stroke=\"#9E86BE\" stroke-width=\"5\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><ellipse cx=\"52\" cy=\"32\" rx=\"22\" ry=\"18\" fill=\"#B79AD9\"/><circle class=\"occhio\" cx=\"44\" cy=\"28\" r=\"6\" fill=\"#FFFFFF\"/></g><circle class=\"pupilla\" cx=\"45\" cy=\"29\" r=\"3\" fill=\"#3B3550\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle class=\"occhio\" cx=\"62\" cy=\"28\" r=\"6\" fill=\"#FFFFFF\"/></g><circle class=\"pupilla\" cx=\"63\" cy=\"29\" r=\"3\" fill=\"#3B3550\"/><circle class=\"guancia\" cx=\"38\" cy=\"38\" r=\"3\" fill=\"#F7B2B7\"/><circle class=\"guancia\" cx=\"68\" cy=\"38\" r=\"3\" fill=\"#F7B2B7\"/><path class=\"bocca\" d=\"M62,39 A8 6 0 0 1 46,39 Z\" fill=\"#3B3550\"/></g><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M78,72 A28 22 0 0 1 22,72 Z M22,73 L29,64 L36,73 Z M36,73 L43,64 L50,73 Z M50,73 L57,64 L64,73 Z M64,73 L71,64 L78,73 Z\" fill=\"#F6D55C\"/></g></svg>",
+  "codamazza": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"96\" rx=\"26\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g class=\"corpo\"><polyline points=\"24,62 12,52\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"8\"/><polyline points=\"24,62 12,52\" fill=\"none\" stroke=\"#CF8FAE\" stroke-width=\"6\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle cx=\"10\" cy=\"48\" r=\"6\" fill=\"#CF8FAE\"/><circle cx=\"32\" cy=\"50\" r=\"5\" fill=\"#CF8FAE\"/><circle cx=\"46\" cy=\"46\" r=\"5\" fill=\"#CF8FAE\"/><circle cx=\"60\" cy=\"48\" r=\"5\" fill=\"#CF8FAE\"/><ellipse cx=\"48\" cy=\"62\" rx=\"30\" ry=\"16\" fill=\"#F4A6C6\"/><circle cx=\"78\" cy=\"58\" r=\"12\" fill=\"#F4A6C6\"/><circle class=\"occhio\" cx=\"80\" cy=\"54\" r=\"4.5\" fill=\"#FFFFFF\"/></g><circle class=\"pupilla\" cx=\"81\" cy=\"55\" r=\"2.2\" fill=\"#3B3550\"/><path class=\"bocca\" d=\"M87,62 A5 3 0 0 1 77,62\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></g><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M78,72 A28 22 0 0 1 22,72 Z M22,73 L29,64 L36,73 Z M36,73 L43,64 L50,73 Z M50,73 L57,64 L64,73 Z M64,73 L71,64 L78,73 Z\" fill=\"#8CCB7E\"/></g></svg>",
+  "alucce": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"96\" rx=\"26\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g class=\"corpo\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><polygon points=\"36,58 8,46 14,66 36,70\" fill=\"#9E86BE\"/><polygon points=\"64,58 92,46 86,66 64,70\" fill=\"#9E86BE\"/><ellipse cx=\"50\" cy=\"68\" rx=\"16\" ry=\"12\" fill=\"#B79AD9\"/><polygon points=\"42,28 50,10 58,28\" fill=\"#9E86BE\"/><circle cx=\"50\" cy=\"11\" r=\"3\" fill=\"#9E86BE\"/><circle cx=\"50\" cy=\"42\" r=\"18\" fill=\"#B79AD9\"/><circle class=\"occhio\" cx=\"42\" cy=\"38\" r=\"6\" fill=\"#FFFFFF\"/></g><circle class=\"pupilla\" cx=\"43\" cy=\"39\" r=\"3\" fill=\"#3B3550\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle class=\"occhio\" cx=\"58\" cy=\"38\" r=\"6\" fill=\"#FFFFFF\"/></g><circle class=\"pupilla\" cx=\"59\" cy=\"39\" r=\"3\" fill=\"#3B3550\"/><circle class=\"guancia\" cx=\"38\" cy=\"49\" r=\"3\" fill=\"#F7B2B7\"/><circle class=\"guancia\" cx=\"62\" cy=\"49\" r=\"3\" fill=\"#F7B2B7\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><polygon points=\"44,48 56,48 50,57\" fill=\"#F6D55C\"/></g></g><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M78,72 A28 22 0 0 1 22,72 Z M22,73 L29,64 L36,73 Z M36,73 L43,64 L50,73 Z M50,73 L57,64 L64,73 Z M64,73 L71,64 L78,73 Z\" fill=\"#E8806F\"/></g></svg>",
+  "trombetta": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"96\" rx=\"26\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g class=\"corpo\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><ellipse cx=\"42\" cy=\"72\" rx=\"22\" ry=\"14\" fill=\"#F4A6C6\"/><rect x=\"40\" y=\"46\" width=\"16\" height=\"28\" rx=\"8\" fill=\"#F4A6C6\"/></g><polyline points=\"52,32 30,16\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"10\"/><polyline points=\"52,32 30,16\" fill=\"none\" stroke=\"#CF8FAE\" stroke-width=\"8\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle cx=\"30\" cy=\"16\" r=\"4\" fill=\"#CF8FAE\"/><ellipse cx=\"58\" cy=\"40\" rx=\"16\" ry=\"14\" fill=\"#F4A6C6\"/><ellipse cx=\"74\" cy=\"46\" rx=\"9\" ry=\"5\" fill=\"#F6D55C\"/><circle class=\"occhio\" cx=\"60\" cy=\"36\" r=\"5\" fill=\"#FFFFFF\"/></g><circle class=\"pupilla\" cx=\"61\" cy=\"37\" r=\"2.5\" fill=\"#3B3550\"/><circle class=\"guancia\" cx=\"54\" cy=\"46\" r=\"3\" fill=\"#F7B2B7\"/></g><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M78,72 A28 22 0 0 1 22,72 Z M22,73 L29,64 L36,73 Z M36,73 L43,64 L50,73 Z M50,73 L57,64 L64,73 Z M64,73 L71,64 L78,73 Z\" fill=\"#9BD7EE\"/></g></svg>",
+  "starnutino": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"96\" rx=\"26\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g class=\"corpo\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle cx=\"38\" cy=\"30\" r=\"5\" fill=\"#6582BB\"/><circle cx=\"50\" cy=\"25\" r=\"5\" fill=\"#6582BB\"/><circle cx=\"62\" cy=\"30\" r=\"5\" fill=\"#6582BB\"/><circle cx=\"50\" cy=\"52\" r=\"24\" fill=\"#6F95D6\"/><circle class=\"occhio\" cx=\"42\" cy=\"44\" r=\"6\" fill=\"#FFFFFF\"/></g><circle class=\"pupilla\" cx=\"43\" cy=\"45\" r=\"3\" fill=\"#3B3550\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle class=\"occhio\" cx=\"58\" cy=\"44\" r=\"6\" fill=\"#FFFFFF\"/></g><circle class=\"pupilla\" cx=\"59\" cy=\"45\" r=\"3\" fill=\"#3B3550\"/><circle class=\"narice\" cx=\"47\" cy=\"52\" r=\"1.5\" fill=\"#3B3550\"/><circle class=\"narice\" cx=\"53\" cy=\"52\" r=\"1.5\" fill=\"#3B3550\"/><circle class=\"guancia\" cx=\"35\" cy=\"54\" r=\"3\" fill=\"#F7B2B7\"/><circle class=\"guancia\" cx=\"65\" cy=\"54\" r=\"3\" fill=\"#F7B2B7\"/><path class=\"bocca\" d=\"M56,57 A6 4 0 0 1 44,57\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></g><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M78,72 A28 22 0 0 1 22,72 Z M22,73 L29,64 L36,73 Z M36,73 L43,64 L50,73 Z M50,73 L57,64 L64,73 Z M64,73 L71,64 L78,73 Z\" fill=\"#F6D55C\"/></g></svg>",
+  "uovo-pallini": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"95\" rx=\"22\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\" fill=\"#E8806F\"/></g><clipPath id=\"uovo9-disegno\"><path d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\"/></clipPath><g clip-path=\"url(#uovo9-disegno)\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle cx=\"40\" cy=\"32\" r=\"5\" fill=\"#F3EAD7\"/><circle cx=\"58\" cy=\"28\" r=\"5\" fill=\"#F3EAD7\"/><circle cx=\"32\" cy=\"52\" r=\"5\" fill=\"#F3EAD7\"/><circle cx=\"50\" cy=\"48\" r=\"5\" fill=\"#F3EAD7\"/><circle cx=\"68\" cy=\"54\" r=\"5\" fill=\"#F3EAD7\"/><circle cx=\"40\" cy=\"72\" r=\"5\" fill=\"#F3EAD7\"/><circle cx=\"60\" cy=\"72\" r=\"5\" fill=\"#F3EAD7\"/><circle cx=\"50\" cy=\"88\" r=\"5\" fill=\"#F3EAD7\"/></g></g></svg>",
+  "uovo-righe": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"95\" rx=\"22\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\" fill=\"#9BD7EE\"/></g><clipPath id=\"uovo10-disegno\"><path d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\"/></clipPath><g clip-path=\"url(#uovo10-disegno)\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><rect x=\"18\" y=\"30\" width=\"64\" height=\"8\" fill=\"#F3EAD7\"/><rect x=\"18\" y=\"50\" width=\"64\" height=\"8\" fill=\"#F3EAD7\"/><rect x=\"18\" y=\"70\" width=\"64\" height=\"8\" fill=\"#F3EAD7\"/></g></g></svg>",
+  "uovo-fiori": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"95\" rx=\"22\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\" fill=\"#8CCB7E\"/></g><clipPath id=\"uovo11-disegno\"><path d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\"/></clipPath><g clip-path=\"url(#uovo11-disegno)\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle cx=\"40\" cy=\"33\" r=\"4\" fill=\"#F3EAD7\"/><circle cx=\"44.8\" cy=\"36.5\" r=\"4\" fill=\"#F3EAD7\"/><circle cx=\"42.9\" cy=\"42\" r=\"4\" fill=\"#F3EAD7\"/><circle cx=\"37.1\" cy=\"42\" r=\"4\" fill=\"#F3EAD7\"/><circle cx=\"35.2\" cy=\"36.5\" r=\"4\" fill=\"#F3EAD7\"/><circle cx=\"40\" cy=\"38\" r=\"3\" fill=\"#F6D55C\"/><circle cx=\"62\" cy=\"55\" r=\"4\" fill=\"#F3EAD7\"/><circle cx=\"66.8\" cy=\"58.5\" r=\"4\" fill=\"#F3EAD7\"/><circle cx=\"64.9\" cy=\"64\" r=\"4\" fill=\"#F3EAD7\"/><circle cx=\"59.1\" cy=\"64\" r=\"4\" fill=\"#F3EAD7\"/><circle cx=\"57.2\" cy=\"58.5\" r=\"4\" fill=\"#F3EAD7\"/><circle cx=\"62\" cy=\"60\" r=\"3\" fill=\"#F6D55C\"/><circle cx=\"40\" cy=\"72\" r=\"4\" fill=\"#F3EAD7\"/><circle cx=\"44.8\" cy=\"75.5\" r=\"4\" fill=\"#F3EAD7\"/><circle cx=\"42.9\" cy=\"81\" r=\"4\" fill=\"#F3EAD7\"/><circle cx=\"37.1\" cy=\"81\" r=\"4\" fill=\"#F3EAD7\"/><circle cx=\"35.2\" cy=\"75.5\" r=\"4\" fill=\"#F3EAD7\"/><circle cx=\"40\" cy=\"77\" r=\"3\" fill=\"#F6D55C\"/></g></g></svg>",
+  "uovo-triangoli": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"95\" rx=\"22\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\" fill=\"#F6D55C\"/></g><clipPath id=\"uovo12-disegno\"><path d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\"/></clipPath><g clip-path=\"url(#uovo12-disegno)\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><polygon points=\"30,41 36,30 42,41\" fill=\"#F3EAD7\"/><polygon points=\"52,35 58,24 64,35\" fill=\"#F3EAD7\"/><polygon points=\"25,63 31,52 37,63\" fill=\"#F3EAD7\"/><polygon points=\"44,59 50,48 56,59\" fill=\"#F3EAD7\"/><polygon points=\"63,65 69,54 75,65\" fill=\"#F3EAD7\"/><polygon points=\"34,83 40,72 46,83\" fill=\"#F3EAD7\"/><polygon points=\"56,85 62,74 68,85\" fill=\"#F3EAD7\"/></g></g></svg>",
+  "uovo-liscio": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"95\" rx=\"22\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\" fill=\"#8CCB7E\"/></g><clipPath id=\"uovo13-disegno\"><path d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\"/></clipPath><g clip-path=\"url(#uovo13-disegno)\"><ellipse cx=\"38\" cy=\"40\" rx=\"5\" ry=\"9\" fill=\"#F3EAD7\"/></g></svg>",
+  "uovo-quadretti": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"95\" rx=\"22\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\" fill=\"#E8806F\"/></g><clipPath id=\"uovo14-disegno\"><path d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\"/></clipPath><g clip-path=\"url(#uovo14-disegno)\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><rect x=\"40\" y=\"20\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"60\" y=\"20\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"30\" y=\"30\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"50\" y=\"30\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"70\" y=\"30\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"20\" y=\"40\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"40\" y=\"40\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"60\" y=\"40\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"30\" y=\"50\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"50\" y=\"50\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"70\" y=\"50\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"20\" y=\"60\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"40\" y=\"60\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"60\" y=\"60\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"30\" y=\"70\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"50\" y=\"70\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"70\" y=\"70\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"20\" y=\"80\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"40\" y=\"80\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"60\" y=\"80\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/><rect x=\"50\" y=\"90\" width=\"10\" height=\"10\" fill=\"#F3EAD7\"/></g></g></svg>",
+  "uovo-stelle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"95\" rx=\"22\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\" fill=\"#9BD7EE\"/></g><clipPath id=\"uovo15-disegno\"><path d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\"/></clipPath><g clip-path=\"url(#uovo15-disegno)\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><polygon points=\"40,27 41.8,31.6 46.7,31.8 42.9,34.9 44.1,39.7 40,37 35.9,39.7 37.1,34.9 33.3,31.8 38.2,31.6\" fill=\"#F3EAD7\"/><polygon points=\"62,39 63.8,43.6 68.7,43.8 64.9,46.9 66.1,51.7 62,49 57.9,51.7 59.1,46.9 55.3,43.8 60.2,43.6\" fill=\"#F3EAD7\"/><polygon points=\"36,53 37.8,57.6 42.7,57.8 38.9,60.9 40.1,65.7 36,63 31.9,65.7 33.1,60.9 29.3,57.8 34.2,57.6\" fill=\"#F3EAD7\"/><polygon points=\"58,67 59.8,71.6 64.7,71.8 60.9,74.9 62.1,79.7 58,77 53.9,79.7 55.1,74.9 51.3,71.8 56.2,71.6\" fill=\"#F3EAD7\"/><polygon points=\"44,79 45.8,83.6 50.7,83.8 46.9,86.9 48.1,91.7 44,89 39.9,91.7 41.1,86.9 37.3,83.8 42.2,83.6\" fill=\"#F3EAD7\"/></g></g></svg>",
+  "uovo-onde": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"95\" rx=\"22\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\" fill=\"#F6D55C\"/></g><clipPath id=\"uovo16-disegno\"><path d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\"/></clipPath><g clip-path=\"url(#uovo16-disegno)\"><polyline points=\"18,38 19,36.47 20,35.17 21,34.3 22,34 23,34.3 24,35.17 25,36.47 26,38 27,39.53 28,40.83 29,41.7 30,42 31,41.7 32,40.83 33,39.53 34,38 35,36.47 36,35.17 37,34.3 38,34 39,34.3 40,35.17 41,36.47 42,38 43,39.53 44,40.83 45,41.7 46,42 47,41.7 48,40.83 49,39.53 50,38 51,36.47 52,35.17 53,34.3 54,34 55,34.3 56,35.17 57,36.47 58,38 59,39.53 60,40.83 61,41.7 62,42 63,41.7 64,40.83 65,39.53 66,38 67,36.47 68,35.17 69,34.3 70,34 71,34.3 72,35.17 73,36.47 74,38 75,39.53 76,40.83 77,41.7 78,42 79,41.7 80,40.83 81,39.53 82,38\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"7\"/><polyline points=\"18,38 19,36.47 20,35.17 21,34.3 22,34 23,34.3 24,35.17 25,36.47 26,38 27,39.53 28,40.83 29,41.7 30,42 31,41.7 32,40.83 33,39.53 34,38 35,36.47 36,35.17 37,34.3 38,34 39,34.3 40,35.17 41,36.47 42,38 43,39.53 44,40.83 45,41.7 46,42 47,41.7 48,40.83 49,39.53 50,38 51,36.47 52,35.17 53,34.3 54,34 55,34.3 56,35.17 57,36.47 58,38 59,39.53 60,40.83 61,41.7 62,42 63,41.7 64,40.83 65,39.53 66,38 67,36.47 68,35.17 69,34.3 70,34 71,34.3 72,35.17 73,36.47 74,38 75,39.53 76,40.83 77,41.7 78,42 79,41.7 80,40.83 81,39.53 82,38\" fill=\"none\" stroke=\"#F3EAD7\" stroke-width=\"5\"/><polyline points=\"18,58 19,56.47 20,55.17 21,54.3 22,54 23,54.3 24,55.17 25,56.47 26,58 27,59.53 28,60.83 29,61.7 30,62 31,61.7 32,60.83 33,59.53 34,58 35,56.47 36,55.17 37,54.3 38,54 39,54.3 40,55.17 41,56.47 42,58 43,59.53 44,60.83 45,61.7 46,62 47,61.7 48,60.83 49,59.53 50,58 51,56.47 52,55.17 53,54.3 54,54 55,54.3 56,55.17 57,56.47 58,58 59,59.53 60,60.83 61,61.7 62,62 63,61.7 64,60.83 65,59.53 66,58 67,56.47 68,55.17 69,54.3 70,54 71,54.3 72,55.17 73,56.47 74,58 75,59.53 76,60.83 77,61.7 78,62 79,61.7 80,60.83 81,59.53 82,58\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"7\"/><polyline points=\"18,58 19,56.47 20,55.17 21,54.3 22,54 23,54.3 24,55.17 25,56.47 26,58 27,59.53 28,60.83 29,61.7 30,62 31,61.7 32,60.83 33,59.53 34,58 35,56.47 36,55.17 37,54.3 38,54 39,54.3 40,55.17 41,56.47 42,58 43,59.53 44,60.83 45,61.7 46,62 47,61.7 48,60.83 49,59.53 50,58 51,56.47 52,55.17 53,54.3 54,54 55,54.3 56,55.17 57,56.47 58,58 59,59.53 60,60.83 61,61.7 62,62 63,61.7 64,60.83 65,59.53 66,58 67,56.47 68,55.17 69,54.3 70,54 71,54.3 72,55.17 73,56.47 74,58 75,59.53 76,60.83 77,61.7 78,62 79,61.7 80,60.83 81,59.53 82,58\" fill=\"none\" stroke=\"#F3EAD7\" stroke-width=\"5\"/><polyline points=\"18,78 19,76.47 20,75.17 21,74.3 22,74 23,74.3 24,75.17 25,76.47 26,78 27,79.53 28,80.83 29,81.7 30,82 31,81.7 32,80.83 33,79.53 34,78 35,76.47 36,75.17 37,74.3 38,74 39,74.3 40,75.17 41,76.47 42,78 43,79.53 44,80.83 45,81.7 46,82 47,81.7 48,80.83 49,79.53 50,78 51,76.47 52,75.17 53,74.3 54,74 55,74.3 56,75.17 57,76.47 58,78 59,79.53 60,80.83 61,81.7 62,82 63,81.7 64,80.83 65,79.53 66,78 67,76.47 68,75.17 69,74.3 70,74 71,74.3 72,75.17 73,76.47 74,78 75,79.53 76,80.83 77,81.7 78,82 79,81.7 80,80.83 81,79.53 82,78\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"7\"/><polyline points=\"18,78 19,76.47 20,75.17 21,74.3 22,74 23,74.3 24,75.17 25,76.47 26,78 27,79.53 28,80.83 29,81.7 30,82 31,81.7 32,80.83 33,79.53 34,78 35,76.47 36,75.17 37,74.3 38,74 39,74.3 40,75.17 41,76.47 42,78 43,79.53 44,80.83 45,81.7 46,82 47,81.7 48,80.83 49,79.53 50,78 51,76.47 52,75.17 53,74.3 54,74 55,74.3 56,75.17 57,76.47 58,78 59,79.53 60,80.83 61,81.7 62,82 63,81.7 64,80.83 65,79.53 66,78 67,76.47 68,75.17 69,74.3 70,74 71,74.3 72,75.17 73,76.47 74,78 75,79.53 76,80.83 77,81.7 78,82 79,81.7 80,80.83 81,79.53 82,78\" fill=\"none\" stroke=\"#F3EAD7\" stroke-width=\"5\"/></g></svg>",
+  "nido": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"96\" rx=\"26\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path d=\"M92,62 A42 28 0 0 1 8,62 Z\" fill=\"#B5835A\"/><ellipse cx=\"50\" cy=\"62\" rx=\"42\" ry=\"10\" fill=\"#C99A6E\"/><ellipse cx=\"50\" cy=\"61\" rx=\"32\" ry=\"6\" fill=\"#8A5A3C\"/></g><polyline points=\"18,73 40,80\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"5\"/><polyline points=\"18,73 40,80\" fill=\"none\" stroke=\"#8A5A3C\" stroke-width=\"3\"/><polyline points=\"56,82 82,73\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"5\"/><polyline points=\"56,82 82,73\" fill=\"none\" stroke=\"#8A5A3C\" stroke-width=\"3\"/><polyline points=\"30,84 52,77\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"5\"/><polyline points=\"30,84 52,77\" fill=\"none\" stroke=\"#8A5A3C\" stroke-width=\"3\"/><polyline points=\"12,58 22,52\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"5\"/><polyline points=\"12,58 22,52\" fill=\"none\" stroke=\"#8A5A3C\" stroke-width=\"3\"/><polyline points=\"80,52 90,58\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"5\"/><polyline points=\"80,52 90,58\" fill=\"none\" stroke=\"#8A5A3C\" stroke-width=\"3\"/></svg>",
+  "vulcano": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"96\" rx=\"26\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle cx=\"46\" cy=\"30\" r=\"7\" fill=\"#FFFFFF\"/><circle cx=\"56\" cy=\"20\" r=\"9\" fill=\"#FFFFFF\"/><circle cx=\"67\" cy=\"12\" r=\"7\" fill=\"#FFFFFF\"/><polygon points=\"14,92 38,40 62,40 86,92\" fill=\"#C79D7E\"/><ellipse cx=\"50\" cy=\"40\" rx=\"12\" ry=\"4\" fill=\"#8A6A55\"/></g><path class=\"occhio\" d=\"M45,62 A5 3 0 0 1 35,62\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/><path class=\"occhio\" d=\"M65,62 A5 3 0 0 1 55,62\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/><circle class=\"guancia\" cx=\"33\" cy=\"70\" r=\"4\" fill=\"#F7B2B7\"/><circle class=\"guancia\" cx=\"67\" cy=\"70\" r=\"4\" fill=\"#F7B2B7\"/><path class=\"bocca\" d=\"M56,72 A6 4 0 0 1 44,72\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "felce": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"96\" rx=\"26\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><ellipse cx=\"50\" cy=\"94\" rx=\"22\" ry=\"4\" fill=\"#8CCB7E\"/><ellipse cx=\"36\" cy=\"82\" rx=\"13\" ry=\"4\" fill=\"#7DB290\"/><ellipse cx=\"64\" cy=\"82\" rx=\"13\" ry=\"4\" fill=\"#7DB290\"/><ellipse cx=\"36\" cy=\"70\" rx=\"12\" ry=\"4\" fill=\"#7DB290\"/><ellipse cx=\"62\" cy=\"70\" rx=\"12\" ry=\"4\" fill=\"#7DB290\"/><ellipse cx=\"39\" cy=\"58\" rx=\"10\" ry=\"3.5\" fill=\"#7DB290\"/><ellipse cx=\"61\" cy=\"58\" rx=\"10\" ry=\"3.5\" fill=\"#7DB290\"/><ellipse cx=\"42\" cy=\"46\" rx=\"8\" ry=\"3\" fill=\"#7DB290\"/><ellipse cx=\"60\" cy=\"46\" rx=\"8\" ry=\"3\" fill=\"#7DB290\"/><ellipse cx=\"46\" cy=\"34\" rx=\"6\" ry=\"3\" fill=\"#7DB290\"/><ellipse cx=\"60\" cy=\"34\" rx=\"6\" ry=\"3\" fill=\"#7DB290\"/><ellipse cx=\"50\" cy=\"23\" rx=\"4\" ry=\"2.5\" fill=\"#7DB290\"/><ellipse cx=\"60\" cy=\"23\" rx=\"4\" ry=\"2.5\" fill=\"#7DB290\"/></g><polyline points=\"50,92 49,70 51,46 55,24 58,14\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"5\"/><polyline points=\"50,92 49,70 51,46 55,24 58,14\" fill=\"none\" stroke=\"#7DB290\" stroke-width=\"3\"/></svg>",
+  "collolungo-occhi-chiusi": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M66,18 A4 2.5 0 0 1 58,18\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "tre-cornetti-occhi-chiusi": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M46.8,46 A4.8 3 0 0 1 37.2,46\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/><path class=\"occhio\" d=\"M62.8,46 A4.8 3 0 0 1 53.2,46\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "piastrina-occhi-chiusi": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M81,48 A4 2.5 0 0 1 73,48\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "bracciacorte-occhi-chiusi": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M48.8,28 A4.8 3 0 0 1 39.2,28\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/><path class=\"occhio\" d=\"M66.8,28 A4.8 3 0 0 1 57.2,28\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "codamazza-occhi-chiusi": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M83.6,54 A3.6 2.25 0 0 1 76.4,54\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "alucce-occhi-chiusi": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M46.8,38 A4.8 3 0 0 1 37.2,38\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/><path class=\"occhio\" d=\"M62.8,38 A4.8 3 0 0 1 53.2,38\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "trombetta-occhi-chiusi": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M64,36 A4 2.5 0 0 1 56,36\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "starnutino-occhi-chiusi": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M46.8,44 A4.8 3 0 0 1 37.2,44\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/><path class=\"occhio\" d=\"M62.8,44 A4.8 3 0 0 1 53.2,44\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "collolungo-occhi-a-mezzaluna": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M58,20 A4 3.5 0 0 1 66,20\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "tre-cornetti-occhi-a-mezzaluna": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M37.2,48.4 A4.8 4.2 0 0 1 46.8,48.4\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/><path class=\"occhio\" d=\"M53.2,48.4 A4.8 4.2 0 0 1 62.8,48.4\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "piastrina-occhi-a-mezzaluna": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M73,50 A4 3.5 0 0 1 81,50\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "bracciacorte-occhi-a-mezzaluna": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M39.2,30.4 A4.8 4.2 0 0 1 48.8,30.4\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/><path class=\"occhio\" d=\"M57.2,30.4 A4.8 4.2 0 0 1 66.8,30.4\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "codamazza-occhi-a-mezzaluna": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M76.4,55.8 A3.6 3.15 0 0 1 83.6,55.8\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "alucce-occhi-a-mezzaluna": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M37.2,40.4 A4.8 4.2 0 0 1 46.8,40.4\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/><path class=\"occhio\" d=\"M53.2,40.4 A4.8 4.2 0 0 1 62.8,40.4\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "trombetta-occhi-a-mezzaluna": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M56,38 A4 3.5 0 0 1 64,38\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "starnutino-occhi-a-mezzaluna": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"occhio\" d=\"M37.2,46.4 A4.8 4.2 0 0 1 46.8,46.4\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/><path class=\"occhio\" d=\"M53.2,46.4 A4.8 4.2 0 0 1 62.8,46.4\" fill=\"none\" stroke=\"#3B3550\" stroke-width=\"2.5\"/></svg>",
+  "collolungo-bocca-aperta": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"bocca\" d=\"M71,26 A7 5 0 0 1 57,26 Z\" fill=\"#3B3550\"/></svg>",
+  "tre-cornetti-bocca-aperta": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"bocca\" d=\"M58,61 A8 6 0 0 1 42,61 Z\" fill=\"#3B3550\"/></svg>",
+  "piastrina-bocca-aperta": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"bocca\" d=\"M85,56 A6 5 0 0 1 73,56 Z\" fill=\"#3B3550\"/></svg>",
+  "bracciacorte-bocca-aperta": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"bocca\" d=\"M63,38 A9 8 0 0 1 45,38 Z\" fill=\"#3B3550\"/></svg>",
+  "codamazza-bocca-aperta": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"bocca\" d=\"M88,61 A6 5 0 0 1 76,61 Z\" fill=\"#3B3550\"/></svg>",
+  "starnutino-bocca-aperta": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path class=\"bocca\" d=\"M57,56 A7 6 0 0 1 43,56 Z\" fill=\"#3B3550\"/></svg>",
+  "collolungo-bocca-a-o": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse class=\"bocca\" cx=\"64\" cy=\"28\" rx=\"2.5\" ry=\"3\" fill=\"#3B3550\"/></svg>",
+  "tre-cornetti-bocca-a-o": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse class=\"bocca\" cx=\"50\" cy=\"63\" rx=\"2.5\" ry=\"3\" fill=\"#3B3550\"/></svg>",
+  "piastrina-bocca-a-o": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse class=\"bocca\" cx=\"79\" cy=\"58\" rx=\"2.5\" ry=\"3\" fill=\"#3B3550\"/></svg>",
+  "bracciacorte-bocca-a-o": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse class=\"bocca\" cx=\"54\" cy=\"40\" rx=\"2.5\" ry=\"3\" fill=\"#3B3550\"/></svg>",
+  "codamazza-bocca-a-o": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse class=\"bocca\" cx=\"82\" cy=\"63\" rx=\"2.5\" ry=\"3\" fill=\"#3B3550\"/></svg>",
+  "starnutino-bocca-a-o": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse class=\"bocca\" cx=\"50\" cy=\"58\" rx=\"2.5\" ry=\"3\" fill=\"#3B3550\"/></svg>",
+  "tre-cornetti-cappellino-naso": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><polygon points=\"45,54 50,46 55,54\" fill=\"#9BD7EE\"/></g></svg>",
+  "tre-cornetti-cappellino-occhi": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><polygon points=\"42,58 50,46 58,58\" fill=\"#9BD7EE\"/></g></svg>",
+  "starnutino-cappellino-testa": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><polygon points=\"45,21 50,12 55,21\" fill=\"#F6D55C\"/></g></svg>",
+  "coriandoli": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle cx=\"12\" cy=\"14\" r=\"2.5\" fill=\"#E8806F\"/><circle cx=\"88\" cy=\"12\" r=\"2.5\" fill=\"#F6D55C\"/><circle cx=\"20\" cy=\"30\" r=\"2\" fill=\"#9BD7EE\"/><circle cx=\"82\" cy=\"30\" r=\"2\" fill=\"#8CCB7E\"/><circle cx=\"6\" cy=\"28\" r=\"1.8\" fill=\"#F6D55C\"/><circle cx=\"94\" cy=\"28\" r=\"1.8\" fill=\"#E8806F\"/></g></svg>",
+  "schizzi-corallo": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle cx=\"10\" cy=\"84\" r=\"3\" fill=\"#E8806F\"/><circle cx=\"90\" cy=\"84\" r=\"3\" fill=\"#E8806F\"/><circle cx=\"15\" cy=\"76\" r=\"2\" fill=\"#E8806F\"/><circle cx=\"85\" cy=\"76\" r=\"2\" fill=\"#E8806F\"/></g></svg>",
+  "schizzi-azzurro": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle cx=\"10\" cy=\"84\" r=\"3\" fill=\"#9BD7EE\"/><circle cx=\"90\" cy=\"84\" r=\"3\" fill=\"#9BD7EE\"/><circle cx=\"15\" cy=\"76\" r=\"2\" fill=\"#9BD7EE\"/><circle cx=\"85\" cy=\"76\" r=\"2\" fill=\"#9BD7EE\"/></g></svg>",
+  "schizzi-verde": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle cx=\"10\" cy=\"84\" r=\"3\" fill=\"#8CCB7E\"/><circle cx=\"90\" cy=\"84\" r=\"3\" fill=\"#8CCB7E\"/><circle cx=\"15\" cy=\"76\" r=\"2\" fill=\"#8CCB7E\"/><circle cx=\"85\" cy=\"76\" r=\"2\" fill=\"#8CCB7E\"/></g></svg>",
+  "schizzi-giallo": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><circle cx=\"10\" cy=\"84\" r=\"3\" fill=\"#F6D55C\"/><circle cx=\"90\" cy=\"84\" r=\"3\" fill=\"#F6D55C\"/><circle cx=\"15\" cy=\"76\" r=\"2\" fill=\"#F6D55C\"/><circle cx=\"85\" cy=\"76\" r=\"2\" fill=\"#F6D55C\"/></g></svg>",
+  "uovo-numero": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><ellipse cx=\"50\" cy=\"95\" rx=\"22\" ry=\"3\" fill=\"#3B3550\" opacity=\"0.15\"/><g stroke=\"#3B3550\" stroke-width=\"2\" paint-order=\"stroke\"><path class=\"guscio\" d=\"M22,60 A28 42 0 0 1 78,60 A28 32 0 0 1 22,60 Z\" fill=\"#8CCB7E\"/></g></svg>"
+};
+
+/* ==================================================================
+   2. LIVELLI: i 12 livelli della EIN-3625 (JSON), uguali al file.
+   ================================================================== */
+const LIVELLI = [{"numero": 1, "tipo": "sequenza", "concetto": "Sequenza AB (ABAB), manca l'ultimo pezzo", "animazione_se_giusta": "Il pezzo va al suo posto. Se è un uovo, si apre: esce il suo dinosauretto e fa il suo verso.", "animazione_se_non_giusta": "L'uovo dondola, fa «toc toc» e torna fra le tre scelte.", "domande": [{"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "uovo", "disegno": "pallini"}, {"tipo": "uovo", "disegno": "righe"}, {"tipo": "uovo", "disegno": "pallini"}, {"tipo": "uovo", "disegno": "righe"}, {"tipo": "uovo", "disegno": "pallini"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 6, "di": 6}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "pallini"}, {"lettera": "B", "tipo": "uovo", "disegno": "fiori"}, {"lettera": "C", "tipo": "uovo", "disegno": "righe"}], "giusta": "C", "regola": {"tipo": "si ripete", "ogni": 2}, "se_non_giusta_voce": "Ascolta: pallini, righe, pallini, righe, pallini…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "uovo", "disegno": "fiori"}, {"tipo": "uovo", "disegno": "triangoli"}, {"tipo": "uovo", "disegno": "fiori"}, {"tipo": "uovo", "disegno": "triangoli"}, {"tipo": "uovo", "disegno": "fiori"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 6, "di": 6}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "triangoli"}, {"lettera": "B", "tipo": "uovo", "disegno": "fiori"}, {"lettera": "C", "tipo": "uovo", "disegno": "stelle"}], "giusta": "A", "regola": {"tipo": "si ripete", "ogni": 2}, "se_non_giusta_voce": "Ascolta: fiori, triangoli, fiori, triangoli, fiori…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "dinosauretto", "nome": "Codamazza"}, {"tipo": "dinosauretto", "nome": "Collolungo"}, {"tipo": "dinosauretto", "nome": "Codamazza"}, {"tipo": "dinosauretto", "nome": "Collolungo"}, {"tipo": "dinosauretto", "nome": "Codamazza"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 6, "di": 6}, "scelte": [{"lettera": "A", "tipo": "dinosauretto", "nome": "Alucce"}, {"lettera": "B", "tipo": "dinosauretto", "nome": "Collolungo"}, {"lettera": "C", "tipo": "dinosauretto", "nome": "Codamazza"}], "giusta": "B", "regola": {"tipo": "si ripete", "ogni": 2}, "se_non_giusta_voce": "Ascolta: Codamazza, Collolungo, Codamazza, Collolungo, Codamazza…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "uovo", "disegno": "liscio"}, {"tipo": "uovo", "disegno": "onde"}, {"tipo": "uovo", "disegno": "liscio"}, {"tipo": "uovo", "disegno": "onde"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 5, "di": 5}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "onde"}, {"lettera": "B", "tipo": "uovo", "disegno": "quadretti"}, {"lettera": "C", "tipo": "uovo", "disegno": "liscio"}], "giusta": "C", "regola": {"tipo": "si ripete", "ogni": 2}, "se_non_giusta_voce": "Ascolta: liscio, onde, liscio, onde…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "contorno", "nome": "felce"}, {"tipo": "uovo", "disegno": "righe"}, {"tipo": "contorno", "nome": "felce"}, {"tipo": "uovo", "disegno": "righe"}, {"tipo": "contorno", "nome": "felce"}, {"tipo": "uovo", "disegno": "righe"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 7, "di": 7}, "scelte": [{"lettera": "A", "tipo": "contorno", "nome": "felce"}, {"lettera": "B", "tipo": "contorno", "nome": "nido"}, {"lettera": "C", "tipo": "uovo", "disegno": "righe"}], "giusta": "A", "regola": {"tipo": "si ripete", "ogni": 2}, "se_non_giusta_voce": "Ascolta: felce, righe, felce, righe, felce, righe…"}], "frase_a_voce": "Le uova fanno a turno!", "scena": {"testo": "Le uova a pallini e a righe si aprono una sì e una no. Escono a turno Collolungo e Tre Cornetti. Versi: «Boing-boing!», «Prrr-up!».", "uscite": [{"dinosauretto": "Collolungo", "uovo": "pallini"}, {"dinosauretto": "Tre Cornetti", "uovo": "righe"}], "versi": [{"chi": "Collolungo", "verso": "Boing-boing!"}, {"chi": "Tre Cornetti", "verso": "Prrr-up!"}]}, "lezioncina": {"nome_legge_solo_scritto": "Legge del Turno nel Nido", "frasi_a_voce_e_scritte": ["La fila si ripete: così indovini il prossimo!"]}}, {"numero": 2, "tipo": "confronto", "concetto": "Comparatori: toccare il segno maggiore, uguale o minore tra due gruppi", "animazione_se_giusta": "Le uova del nido giusto dondolano tutte insieme, a tempo.", "animazione_se_non_giusta": "Il nido scelto fa uno starnuto di pagliuzze e resta al suo posto.", "domande": [{"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 4}, "destra": {"tipo": "nido", "uova": 2}}, "segno_giusto": ">", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "A", "se_non_giusta_voce": "Più uova a sinistra: serve il maggiore."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 1}, "destra": {"tipo": "nido", "uova": 3}}, "segno_giusto": "<", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "C", "se_non_giusta_voce": "Meno uova a sinistra: serve il minore."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 3}, "destra": {"tipo": "nido", "uova": 3}}, "segno_giusto": "=", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "B", "se_non_giusta_voce": "Sono tante uguali: serve il segno uguale."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 5}, "destra": {"tipo": "nido", "uova": 2}}, "segno_giusto": ">", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "A", "se_non_giusta_voce": "Più uova a sinistra: serve il maggiore."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 2}, "destra": {"tipo": "nido", "uova": 4}}, "segno_giusto": "<", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "C", "se_non_giusta_voce": "Meno uova a sinistra: serve il minore."}], "frase_a_voce": "Maggiore, minore e uguale: bravissimo!", "scena": {"testo": "Il nido con più uova a pallini trema piano piano. Le uova si aprono e ogni Collolungo piega il collo come una molla. Verso: «Boing-boing!».", "uscite": [{"dinosauretto": "Collolungo", "uovo": "pallini", "quanti": "uno per ogni uovo del nido giusto"}], "versi": [{"chi": "Collolungo", "verso": "Boing-boing!"}]}, "lezioncina": {"nome_legge_solo_scritto": "Legge del Segno Aperto", "frasi_a_voce_e_scritte": ["Il segno si apre verso il più grande.", "Maggiore: a sinistra ce ne sono di più."]}}, {"numero": 3, "tipo": "sequenza", "concetto": "Sequenza ABB (uno, poi due uguali)", "animazione_se_giusta": "L'uovo va al suo posto e la fila fa «toc, toc toc».", "animazione_se_non_giusta": "L'uovo dondola, fa «toc toc» e torna fra le tre scelte.", "domande": [{"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "uovo", "disegno": "pallini"}, {"tipo": "uovo", "disegno": "righe"}, {"tipo": "uovo", "disegno": "righe"}, {"tipo": "uovo", "disegno": "pallini"}, {"tipo": "uovo", "disegno": "righe"}, {"tipo": "uovo", "disegno": "righe"}, {"tipo": "uovo", "disegno": "pallini"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 8, "di": 8}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "righe"}, {"lettera": "B", "tipo": "uovo", "disegno": "pallini"}, {"lettera": "C", "tipo": "uovo", "disegno": "fiori"}], "giusta": "A", "regola": {"tipo": "si ripete", "ogni": 3}, "se_non_giusta_voce": "Ascolta: pallini, righe, righe, pallini, righe, righe, pallini…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "uovo", "disegno": "fiori"}, {"tipo": "uovo", "disegno": "stelle"}, {"tipo": "uovo", "disegno": "stelle"}, {"tipo": "uovo", "disegno": "fiori"}, {"tipo": "uovo", "disegno": "stelle"}, {"tipo": "uovo", "disegno": "stelle"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 7, "di": 7}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "stelle"}, {"lettera": "B", "tipo": "uovo", "disegno": "triangoli"}, {"lettera": "C", "tipo": "uovo", "disegno": "fiori"}], "giusta": "C", "regola": {"tipo": "si ripete", "ogni": 3}, "se_non_giusta_voce": "Ascolta: fiori, stelle, stelle, fiori, stelle, stelle…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "dinosauretto", "nome": "Tre Cornetti"}, {"tipo": "dinosauretto", "nome": "Piastrina"}, {"tipo": "dinosauretto", "nome": "Piastrina"}, {"tipo": "dinosauretto", "nome": "Tre Cornetti"}, {"tipo": "dinosauretto", "nome": "Piastrina"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 6, "di": 6}, "scelte": [{"lettera": "A", "tipo": "dinosauretto", "nome": "Tre Cornetti"}, {"lettera": "B", "tipo": "dinosauretto", "nome": "Piastrina"}, {"lettera": "C", "tipo": "dinosauretto", "nome": "Collolungo"}], "giusta": "B", "regola": {"tipo": "si ripete", "ogni": 3}, "se_non_giusta_voce": "Ascolta: Tre Cornetti, Piastrina, Piastrina, Tre Cornetti, Piastrina…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "uovo", "disegno": "triangoli"}, {"tipo": "uovo", "disegno": "quadretti"}, {"tipo": "uovo", "disegno": "quadretti"}, {"tipo": "uovo", "disegno": "triangoli"}, {"tipo": "uovo", "disegno": "quadretti"}, {"tipo": "uovo", "disegno": "quadretti"}, {"tipo": "uovo", "disegno": "triangoli"}, {"tipo": "uovo", "disegno": "quadretti"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 9, "di": 9}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "quadretti"}, {"lettera": "B", "tipo": "uovo", "disegno": "triangoli"}, {"lettera": "C", "tipo": "uovo", "disegno": "righe"}], "giusta": "A", "regola": {"tipo": "si ripete", "ogni": 3}, "se_non_giusta_voce": "Ascolta: triangoli, quadretti, quadretti, triangoli, quadretti, quadretti, triangoli…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "contorno", "nome": "nido"}, {"tipo": "contorno", "nome": "felce"}, {"tipo": "contorno", "nome": "felce"}, {"tipo": "contorno", "nome": "nido"}, {"tipo": "contorno", "nome": "felce"}, {"tipo": "contorno", "nome": "felce"}, {"tipo": "contorno", "nome": "nido"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 8, "di": 8}, "scelte": [{"lettera": "A", "tipo": "contorno", "nome": "nido"}, {"lettera": "B", "tipo": "contorno", "nome": "vulcano"}, {"lettera": "C", "tipo": "contorno", "nome": "felce"}], "giusta": "C", "regola": {"tipo": "si ripete", "ogni": 3}, "se_non_giusta_voce": "Ascolta: nido, felce, felce, nido, felce, felce, nido…"}], "frase_a_voce": "Uno, due, due: che ritmo!", "scena": {"testo": "Le uova in fila suonano come tamburi. Dall'uovo a righe esce Tre Cornetti, dalle due uova a fiori due Piastrina. Le piastre si alzano come un ventaglio. Versi: «Toc, toc toc!», «Ih ih ih!».", "uscite": [{"dinosauretto": "Tre Cornetti", "uovo": "righe"}, {"dinosauretto": "Piastrina", "uovo": "fiori"}, {"dinosauretto": "Piastrina", "uovo": "fiori"}], "versi": [{"chi": "uova in fila", "verso": "Toc, toc toc!"}, {"chi": "Piastrina", "verso": "Ih ih ih!"}]}, "lezioncina": {"nome_legge_solo_scritto": "Teoria del Toc Toc Toc", "frasi_a_voce_e_scritte": ["Uno solo, poi due uguali: si ripete!"]}}, {"numero": 4, "tipo": "confronto", "concetto": "Comparatori: toccare il segno maggiore, uguale o minore tra due gruppi", "animazione_se_giusta": "I dinosauretti del nido giusto si stiracchiano e allungano la coda.", "animazione_se_non_giusta": "Nel nido scelto Bracciacorte prova a grattarsi il naso: i braccini non arrivano.", "domande": [{"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 3}, "destra": {"tipo": "nido", "uova": 5}}, "segno_giusto": "<", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "C", "se_non_giusta_voce": "Meno uova a sinistra: serve il minore."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 6}, "destra": {"tipo": "nido", "uova": 4}}, "segno_giusto": ">", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "A", "se_non_giusta_voce": "Più uova a sinistra: serve il maggiore."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 2}, "destra": {"tipo": "nido", "uova": 5}}, "segno_giusto": "<", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "C", "se_non_giusta_voce": "Meno uova a sinistra: serve il minore."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 4}, "destra": {"tipo": "nido", "uova": 4}}, "segno_giusto": "=", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "B", "se_non_giusta_voce": "Sono tante uguali: serve il segno uguale."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 6}, "destra": {"tipo": "nido", "uova": 3}}, "segno_giusto": ">", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "A", "se_non_giusta_voce": "Più uova a sinistra: serve il maggiore."}], "frase_a_voce": "Il minore non ti sfugge più!", "scena": {"testo": "Nel nido con meno dinosauretti c'è posto per tutti: si stiracchiano. Nell'altro nido Bracciacorte prova a grattarsi il naso, ma i braccini non arrivano. Verso: «Uff... puf!».", "uscite": [], "versi": [{"chi": "Bracciacorte", "verso": "Uff... puf!"}]}, "lezioncina": {"nome_legge_solo_scritto": "Legge del Gruppo Piccolo", "frasi_a_voce_e_scritte": ["La punta guarda il gruppo più piccolo.", "Minore: a sinistra ce ne sono meno."]}}, {"numero": 5, "tipo": "sequenza", "concetto": "Sequenza ABC (tre pezzi che si ripetono)", "animazione_se_giusta": "Il pezzo va al suo posto e tutta la fila fa un inchino.", "animazione_se_non_giusta": "L'uovo dondola, fa «toc toc» e torna fra le tre scelte.", "domande": [{"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "uovo", "disegno": "pallini"}, {"tipo": "uovo", "disegno": "righe"}, {"tipo": "uovo", "disegno": "fiori"}, {"tipo": "uovo", "disegno": "pallini"}, {"tipo": "uovo", "disegno": "righe"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 6, "di": 6}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "pallini"}, {"lettera": "B", "tipo": "uovo", "disegno": "fiori"}, {"lettera": "C", "tipo": "uovo", "disegno": "stelle"}], "giusta": "B", "regola": {"tipo": "si ripete", "ogni": 3}, "se_non_giusta_voce": "Ascolta: pallini, righe, fiori, pallini, righe…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "dinosauretto", "nome": "Trombetta"}, {"tipo": "dinosauretto", "nome": "Alucce"}, {"tipo": "dinosauretto", "nome": "Starnutino"}, {"tipo": "dinosauretto", "nome": "Trombetta"}, {"tipo": "dinosauretto", "nome": "Alucce"}, {"tipo": "dinosauretto", "nome": "Starnutino"}, {"tipo": "dinosauretto", "nome": "Trombetta"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 8, "di": 8}, "scelte": [{"lettera": "A", "tipo": "dinosauretto", "nome": "Starnutino"}, {"lettera": "B", "tipo": "dinosauretto", "nome": "Trombetta"}, {"lettera": "C", "tipo": "dinosauretto", "nome": "Alucce"}], "giusta": "C", "regola": {"tipo": "si ripete", "ogni": 3}, "se_non_giusta_voce": "Ascolta: Trombetta, Alucce, Starnutino, Trombetta, Alucce, Starnutino, Trombetta…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "contorno", "nome": "nido"}, {"tipo": "contorno", "nome": "felce"}, {"tipo": "contorno", "nome": "vulcano"}, {"tipo": "contorno", "nome": "nido"}, {"tipo": "contorno", "nome": "felce"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 6, "di": 6}, "scelte": [{"lettera": "A", "tipo": "contorno", "nome": "vulcano"}, {"lettera": "B", "tipo": "contorno", "nome": "felce"}, {"lettera": "C", "tipo": "contorno", "nome": "nido"}], "giusta": "A", "regola": {"tipo": "si ripete", "ogni": 3}, "se_non_giusta_voce": "Ascolta: nido, felce, vulcano, nido, felce…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "uovo", "disegno": "triangoli"}, {"tipo": "uovo", "disegno": "liscio"}, {"tipo": "uovo", "disegno": "stelle"}, {"tipo": "uovo", "disegno": "triangoli"}, {"tipo": "uovo", "disegno": "liscio"}, {"tipo": "uovo", "disegno": "stelle"}, {"tipo": "uovo", "disegno": "triangoli"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 8, "di": 8}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "stelle"}, {"lettera": "B", "tipo": "uovo", "disegno": "liscio"}, {"lettera": "C", "tipo": "uovo", "disegno": "triangoli"}], "giusta": "B", "regola": {"tipo": "si ripete", "ogni": 3}, "se_non_giusta_voce": "Ascolta: triangoli, liscio, stelle, triangoli, liscio, stelle, triangoli…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "dinosauretto", "nome": "Collolungo", "posa": "che saluta"}, {"tipo": "dinosauretto", "nome": "Collolungo", "posa": "seduto"}, {"tipo": "dinosauretto", "nome": "Collolungo", "posa": "che dorme"}, {"tipo": "dinosauretto", "nome": "Collolungo", "posa": "che saluta"}, {"tipo": "dinosauretto", "nome": "Collolungo", "posa": "seduto"}, {"tipo": "dinosauretto", "nome": "Collolungo", "posa": "che dorme"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 7, "di": 7}, "scelte": [{"lettera": "A", "tipo": "dinosauretto", "nome": "Collolungo", "posa": "che dorme"}, {"lettera": "B", "tipo": "dinosauretto", "nome": "Collolungo", "posa": "seduto"}, {"lettera": "C", "tipo": "dinosauretto", "nome": "Collolungo", "posa": "che saluta"}], "giusta": "C", "regola": {"tipo": "si ripete", "ogni": 3}, "se_non_giusta_voce": "Ascolta: saluta, seduto, dorme, saluta, seduto, dorme…"}], "frase_a_voce": "Pallini, righe, fiori: si riparte!", "scena": {"testo": "Le uova a pallini, a righe e a fiori si aprono una dopo l'altra. Poi si ricomincia da capo. Versi: «Boing-boing!», «Prrr-up!», «Ih ih ih!».", "uscite": [{"dinosauretto": "Collolungo", "uovo": "pallini"}, {"dinosauretto": "Tre Cornetti", "uovo": "righe"}, {"dinosauretto": "Piastrina", "uovo": "fiori"}], "versi": [{"chi": "Collolungo", "verso": "Boing-boing!"}, {"chi": "Tre Cornetti", "verso": "Prrr-up!"}, {"chi": "Piastrina", "verso": "Ih ih ih!"}]}, "lezioncina": {"nome_legge_solo_scritto": "Legge del Tre che Torna", "frasi_a_voce_e_scritte": ["Tre disegni, poi si ripete dal primo!"]}}, {"numero": 6, "tipo": "sequenza", "concetto": "Sequenza di numeri sulle uova: cresce di uno", "animazione_se_giusta": "L'uovo col numero si apre e il vulcano dormiglione sbuffa fumo tondo.", "animazione_se_non_giusta": "L'uovo fa una giravolta sul posto e torna fra le tre scelte.", "domande": [{"domanda_a_voce": "Quale numero viene dopo?", "fila": [{"tipo": "uovo", "disegno": "liscio", "colore": "corallo", "numero": 1}, {"tipo": "uovo", "disegno": "liscio", "colore": "azzurro", "numero": 2}, {"tipo": "uovo", "disegno": "liscio", "colore": "corallo", "numero": 3}, {"tipo": "uovo", "disegno": "liscio", "colore": "giallo", "numero": 4}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 5, "di": 5}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "liscio", "colore": "verde", "numero": 5}, {"lettera": "B", "tipo": "uovo", "disegno": "liscio", "colore": "corallo", "numero": 6}, {"lettera": "C", "tipo": "uovo", "disegno": "liscio", "colore": "verde", "numero": 4}], "giusta": "A", "regola": {"tipo": "cresce", "di": 1}, "se_non_giusta_voce": "Ascolta: uno, due, tre, quattro…"}, {"domanda_a_voce": "Quale numero viene dopo?", "fila": [{"tipo": "uovo", "disegno": "liscio", "colore": "azzurro", "numero": 3}, {"tipo": "uovo", "disegno": "liscio", "colore": "giallo", "numero": 4}, {"tipo": "uovo", "disegno": "liscio", "colore": "verde", "numero": 5}, {"tipo": "uovo", "disegno": "liscio", "colore": "corallo", "numero": 6}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 5, "di": 5}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "liscio", "colore": "azzurro", "numero": 6}, {"lettera": "B", "tipo": "uovo", "disegno": "liscio", "colore": "giallo", "numero": 7}, {"lettera": "C", "tipo": "uovo", "disegno": "liscio", "colore": "azzurro", "numero": 8}], "giusta": "B", "regola": {"tipo": "cresce", "di": 1}, "se_non_giusta_voce": "Ascolta: tre, quattro, cinque, sei…"}, {"domanda_a_voce": "Quale numero viene dopo?", "fila": [{"tipo": "uovo", "disegno": "liscio", "colore": "giallo", "numero": 4}, {"tipo": "uovo", "disegno": "liscio", "colore": "verde", "numero": 5}, {"tipo": "uovo", "disegno": "liscio", "colore": "giallo", "numero": 6}, {"tipo": "uovo", "disegno": "liscio", "colore": "corallo", "numero": 7}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 5, "di": 5}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "liscio", "colore": "azzurro", "numero": 9}, {"lettera": "B", "tipo": "uovo", "disegno": "liscio", "colore": "giallo", "numero": 7}, {"lettera": "C", "tipo": "uovo", "disegno": "liscio", "colore": "azzurro", "numero": 8}], "giusta": "C", "regola": {"tipo": "cresce", "di": 1}, "se_non_giusta_voce": "Ascolta: quattro, cinque, sei, sette…"}, {"domanda_a_voce": "Quale numero viene dopo?", "fila": [{"tipo": "uovo", "disegno": "liscio", "colore": "verde", "numero": 2}, {"tipo": "uovo", "disegno": "liscio", "colore": "corallo", "numero": 3}, {"tipo": "uovo", "disegno": "liscio", "colore": "verde", "numero": 4}, {"tipo": "uovo", "disegno": "liscio", "colore": "corallo", "numero": 5}, {"tipo": "uovo", "disegno": "liscio", "colore": "azzurro", "numero": 6}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 6, "di": 6}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "liscio", "colore": "giallo", "numero": 7}, {"lettera": "B", "tipo": "uovo", "disegno": "liscio", "colore": "verde", "numero": 5}, {"lettera": "C", "tipo": "uovo", "disegno": "liscio", "colore": "giallo", "numero": 8}], "giusta": "A", "regola": {"tipo": "cresce", "di": 1}, "se_non_giusta_voce": "Ascolta: due, tre, quattro, cinque, sei…"}, {"domanda_a_voce": "Quale numero viene dopo?", "fila": [{"tipo": "uovo", "disegno": "liscio", "colore": "corallo", "numero": 6}, {"tipo": "uovo", "disegno": "liscio", "colore": "azzurro", "numero": 7}, {"tipo": "uovo", "disegno": "liscio", "colore": "giallo", "numero": 8}, {"tipo": "uovo", "disegno": "liscio", "colore": "verde", "numero": 9}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 5, "di": 5}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "liscio", "colore": "corallo", "numero": 9}, {"lettera": "B", "tipo": "uovo", "disegno": "liscio", "colore": "azzurro", "numero": 10}, {"lettera": "C", "tipo": "uovo", "disegno": "liscio", "colore": "corallo", "numero": 8}], "giusta": "B", "regola": {"tipo": "cresce", "di": 1}, "se_non_giusta_voce": "Ascolta: sei, sette, otto, nove…"}], "frase_a_voce": "Un numero in più, ogni volta!", "scena": {"testo": "Le uova con i numeri si aprono una dopo l'altra, dal numero più piccolo. Sopra ogni uovo il vulcano dormiglione fa uno sbuffo tondo, piccolo. Niente fuoco, niente lava. Nessun verso.", "uscite": [], "versi": []}, "lezioncina": {"nome_legge_solo_scritto": "Legge dell'Uovo Goloso", "frasi_a_voce_e_scritte": ["Ogni uovo ha uno in più di prima.", "Si conta in avanti, a passettini!"]}}, {"numero": 7, "tipo": "confronto", "concetto": "Comparatori: toccare il segno maggiore, uguale o minore tra due gruppi", "animazione_se_giusta": "L'uovo giusto si apre: il suo dinosauretto alza il numero come un cartello.", "animazione_se_non_giusta": "L'uovo scelto dice il suo numero a voce e fa «toc toc».", "domande": [{"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 4, "mostra_numero": true}, "destra": {"tipo": "nido", "uova": 2, "mostra_numero": true}}, "segno_giusto": ">", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "A", "se_non_giusta_voce": "Più uova a sinistra: serve il maggiore."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 1, "mostra_numero": true}, "destra": {"tipo": "nido", "uova": 3, "mostra_numero": true}}, "segno_giusto": "<", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "C", "se_non_giusta_voce": "Meno uova a sinistra: serve il minore."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 3, "mostra_numero": true}, "destra": {"tipo": "nido", "uova": 3, "mostra_numero": true}}, "segno_giusto": "=", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "B", "se_non_giusta_voce": "Sono tante uguali: serve il segno uguale."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 5, "mostra_numero": true}, "destra": {"tipo": "nido", "uova": 1, "mostra_numero": true}}, "segno_giusto": ">", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "A", "se_non_giusta_voce": "Più uova a sinistra: serve il maggiore."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 2, "mostra_numero": true}, "destra": {"tipo": "nido", "uova": 4, "mostra_numero": true}}, "segno_giusto": "<", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "C", "se_non_giusta_voce": "Meno uova a sinistra: serve il minore."}], "frase_a_voce": "I numeri si confrontano coi segni!", "scena": {"testo": "L'uovo liscio col numero più grande si apre per primo. Esce Codamazza: scodinzola e la pallina della coda batte sul guscio. Verso: «Toc-toc!».", "uscite": [{"dinosauretto": "Codamazza", "uovo": "liscio"}], "versi": [{"chi": "Codamazza", "verso": "Toc-toc!"}]}, "lezioncina": {"nome_legge_solo_scritto": "Legge del Numero Grande", "frasi_a_voce_e_scritte": ["Si apre verso il numero più grande.", "Anche i numeri si confrontano coi segni."]}}, {"numero": 8, "tipo": "sequenza", "concetto": "Sequenza grande-piccolo (conta anche la grandezza)", "animazione_se_giusta": "Il pezzo va al suo posto e Codamazza lo misura con la coda.", "animazione_se_non_giusta": "L'uovo si gonfia, si sgonfia e torna fra le tre scelte.", "domande": [{"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "uovo", "disegno": "righe", "grandezza": "grande"}, {"tipo": "uovo", "disegno": "righe", "grandezza": "piccolo"}, {"tipo": "uovo", "disegno": "righe", "grandezza": "grande"}, {"tipo": "uovo", "disegno": "righe", "grandezza": "piccolo"}, {"tipo": "uovo", "disegno": "righe", "grandezza": "grande"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 6, "di": 6}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "righe", "grandezza": "grande"}, {"lettera": "B", "tipo": "uovo", "disegno": "righe", "grandezza": "piccolo"}, {"lettera": "C", "tipo": "uovo", "disegno": "fiori", "grandezza": "piccolo"}], "giusta": "B", "regola": {"tipo": "si ripete", "ogni": 2}, "se_non_giusta_voce": "Ascolta: grande, piccolo, grande, piccolo, grande…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "uovo", "disegno": "pallini", "grandezza": "grande"}, {"tipo": "uovo", "disegno": "pallini", "grandezza": "grande"}, {"tipo": "uovo", "disegno": "pallini", "grandezza": "piccolo"}, {"tipo": "uovo", "disegno": "pallini", "grandezza": "piccolo"}, {"tipo": "uovo", "disegno": "pallini", "grandezza": "grande"}, {"tipo": "uovo", "disegno": "pallini", "grandezza": "grande"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 7, "di": 7}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "pallini", "grandezza": "grande"}, {"lettera": "B", "tipo": "uovo", "disegno": "stelle", "grandezza": "piccolo"}, {"lettera": "C", "tipo": "uovo", "disegno": "pallini", "grandezza": "piccolo"}], "giusta": "C", "regola": {"tipo": "si ripete", "ogni": 4}, "se_non_giusta_voce": "Ascolta: grande, grande, piccolo, piccolo, grande, grande…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "dinosauretto", "nome": "Collolungo", "grandezza": "piccolo"}, {"tipo": "dinosauretto", "nome": "Collolungo", "grandezza": "grande"}, {"tipo": "dinosauretto", "nome": "Collolungo", "grandezza": "piccolo"}, {"tipo": "dinosauretto", "nome": "Collolungo", "grandezza": "grande"}, {"tipo": "dinosauretto", "nome": "Collolungo", "grandezza": "piccolo"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 6, "di": 6}, "scelte": [{"lettera": "A", "tipo": "dinosauretto", "nome": "Collolungo", "grandezza": "grande"}, {"lettera": "B", "tipo": "dinosauretto", "nome": "Collolungo", "grandezza": "piccolo"}, {"lettera": "C", "tipo": "dinosauretto", "nome": "Piastrina", "grandezza": "grande"}], "giusta": "A", "regola": {"tipo": "si ripete", "ogni": 2}, "se_non_giusta_voce": "Ascolta: piccolo, grande, piccolo, grande, piccolo…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "uovo", "disegno": "triangoli", "grandezza": "grande"}, {"tipo": "uovo", "disegno": "triangoli", "grandezza": "piccolo"}, {"tipo": "uovo", "disegno": "triangoli", "grandezza": "piccolo"}, {"tipo": "uovo", "disegno": "triangoli", "grandezza": "grande"}, {"tipo": "uovo", "disegno": "triangoli", "grandezza": "piccolo"}, {"tipo": "uovo", "disegno": "triangoli", "grandezza": "piccolo"}, {"tipo": "uovo", "disegno": "triangoli", "grandezza": "grande"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 8, "di": 8}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "triangoli", "grandezza": "grande"}, {"lettera": "B", "tipo": "uovo", "disegno": "triangoli", "grandezza": "piccolo"}, {"lettera": "C", "tipo": "uovo", "disegno": "righe", "grandezza": "piccolo"}], "giusta": "B", "regola": {"tipo": "si ripete", "ogni": 3}, "se_non_giusta_voce": "Ascolta: grande, piccolo, piccolo, grande, piccolo, piccolo, grande…"}, {"domanda_a_voce": "Quale pezzo viene dopo?", "fila": [{"tipo": "uovo", "disegno": "stelle", "grandezza": "grande"}, {"tipo": "uovo", "disegno": "quadretti", "grandezza": "piccolo"}, {"tipo": "uovo", "disegno": "stelle", "grandezza": "grande"}, {"tipo": "uovo", "disegno": "quadretti", "grandezza": "piccolo"}, {"tipo": "uovo", "disegno": "stelle", "grandezza": "grande"}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 6, "di": 6}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "quadretti", "grandezza": "grande"}, {"lettera": "B", "tipo": "uovo", "disegno": "stelle", "grandezza": "grande"}, {"lettera": "C", "tipo": "uovo", "disegno": "quadretti", "grandezza": "piccolo"}], "giusta": "C", "regola": {"tipo": "si ripete", "ogni": 2}, "se_non_giusta_voce": "Ascolta: stelle grande, quadretti piccolo, stelle grande…"}], "frase_a_voce": "Grande, piccolo, grande, piccolo: che bella fila!", "scena": {"testo": "Un uovo a stelle grande e un uovo a stelle piccolo si aprono insieme. Dal grande esce Trombetta grande, dal piccolo Trombetta piccolo. Soffiano insieme nella cresta. Versi: «Pepé!», «Pepé!».", "uscite": [{"dinosauretto": "Trombetta", "uovo": "stelle", "grandezza": "grande"}, {"dinosauretto": "Trombetta", "uovo": "stelle", "grandezza": "piccolo"}], "versi": [{"chi": "Trombetta", "verso": "Pepé!"}, {"chi": "Trombetta", "verso": "Pepé!"}]}, "lezioncina": {"nome_legge_solo_scritto": "Legge del Grande e Piccolo", "frasi_a_voce_e_scritte": ["Guarda anche la grandezza: grande, piccolo, grande, piccolo!"]}}, {"numero": 9, "tipo": "confronto", "concetto": "Comparatori: toccare il segno maggiore, uguale o minore tra due gruppi", "animazione_se_giusta": "I due nidi uguali si fanno l'occhiolino (gag dei pareggi, EIN-3599).", "animazione_se_non_giusta": "Il nido scelto fa uno starnuto di pagliuzze e resta al suo posto.", "domande": [{"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 3}, "destra": {"tipo": "nido", "uova": 3}}, "segno_giusto": "=", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "B", "se_non_giusta_voce": "Sono tante uguali: serve il segno uguale."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 5}, "destra": {"tipo": "nido", "uova": 2}}, "segno_giusto": ">", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "A", "se_non_giusta_voce": "Più uova a sinistra: serve il maggiore."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 2}, "destra": {"tipo": "nido", "uova": 2}}, "segno_giusto": "=", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "B", "se_non_giusta_voce": "Sono tante uguali: serve il segno uguale."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 1}, "destra": {"tipo": "nido", "uova": 4}}, "segno_giusto": "<", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "C", "se_non_giusta_voce": "Meno uova a sinistra: serve il minore."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "nido", "uova": 4}, "destra": {"tipo": "nido", "uova": 4}}, "segno_giusto": "=", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "B", "se_non_giusta_voce": "Sono tante uguali: serve il segno uguale."}], "frase_a_voce": "Uguale! Le uova sono tante uguali.", "scena": {"testo": "I due nidi con lo stesso numero di uova si guardano. Le uova dondolano una a una. Poi Piastrina alza le piastre e ride. Verso: «Ih ih ih!».", "uscite": [], "versi": [{"chi": "Piastrina", "verso": "Ih ih ih!"}]}, "lezioncina": {"nome_legge_solo_scritto": "Legge dell'Uguale", "frasi_a_voce_e_scritte": ["Stesse uova: due lineette uguali.", "Anche se cambiano posto, è uguale!"]}}, {"numero": 10, "tipo": "sequenza", "concetto": "Sequenza di numeri sulle uova: cresce di due", "animazione_se_giusta": "L'uovo va al suo posto sul vulcano e il vulcano fa due sbuffi tondi.", "animazione_se_non_giusta": "L'uovo fa una giravolta sul posto e torna fra le tre scelte.", "domande": [{"domanda_a_voce": "Quale numero viene dopo?", "fila": [{"tipo": "uovo", "disegno": "onde", "colore": "azzurro", "numero": 2}, {"tipo": "uovo", "disegno": "onde", "colore": "giallo", "numero": 4}, {"tipo": "uovo", "disegno": "onde", "colore": "azzurro", "numero": 6}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 4, "di": 4}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "onde", "colore": "azzurro", "numero": 7}, {"lettera": "B", "tipo": "uovo", "disegno": "onde", "colore": "verde", "numero": 8}, {"lettera": "C", "tipo": "uovo", "disegno": "onde", "colore": "corallo", "numero": 6}], "giusta": "B", "regola": {"tipo": "cresce", "di": 2}, "se_non_giusta_voce": "Ascolta: due, quattro, sei…"}, {"domanda_a_voce": "Quale numero viene dopo?", "fila": [{"tipo": "uovo", "disegno": "onde", "colore": "giallo", "numero": 1}, {"tipo": "uovo", "disegno": "onde", "colore": "verde", "numero": 3}, {"tipo": "uovo", "disegno": "onde", "colore": "giallo", "numero": 5}, {"tipo": "uovo", "disegno": "onde", "colore": "corallo", "numero": 7}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 5, "di": 5}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "onde", "colore": "azzurro", "numero": 9}, {"lettera": "B", "tipo": "uovo", "disegno": "onde", "colore": "giallo", "numero": 8}, {"lettera": "C", "tipo": "uovo", "disegno": "onde", "colore": "azzurro", "numero": 10}], "giusta": "A", "regola": {"tipo": "cresce", "di": 2}, "se_non_giusta_voce": "Ascolta: uno, tre, cinque, sette…"}, {"domanda_a_voce": "Quale numero viene dopo?", "fila": [{"tipo": "uovo", "disegno": "onde", "colore": "verde", "numero": 4}, {"tipo": "uovo", "disegno": "onde", "colore": "corallo", "numero": 6}, {"tipo": "uovo", "disegno": "onde", "colore": "azzurro", "numero": 8}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 4, "di": 4}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "onde", "colore": "giallo", "numero": 9}, {"lettera": "B", "tipo": "uovo", "disegno": "onde", "colore": "verde", "numero": 8}, {"lettera": "C", "tipo": "uovo", "disegno": "onde", "colore": "giallo", "numero": 10}], "giusta": "C", "regola": {"tipo": "cresce", "di": 2}, "se_non_giusta_voce": "Ascolta: quattro, sei, otto…"}, {"domanda_a_voce": "Quale numero viene dopo?", "fila": [{"tipo": "uovo", "disegno": "onde", "colore": "corallo", "numero": 3}, {"tipo": "uovo", "disegno": "onde", "colore": "azzurro", "numero": 5}, {"tipo": "uovo", "disegno": "onde", "colore": "corallo", "numero": 7}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 4, "di": 4}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "onde", "colore": "corallo", "numero": 8}, {"lettera": "B", "tipo": "uovo", "disegno": "onde", "colore": "verde", "numero": 9}, {"lettera": "C", "tipo": "uovo", "disegno": "onde", "colore": "giallo", "numero": 10}], "giusta": "B", "regola": {"tipo": "cresce", "di": 2}, "se_non_giusta_voce": "Ascolta: tre, cinque, sette…"}, {"domanda_a_voce": "Quale numero viene dopo?", "fila": [{"tipo": "uovo", "disegno": "onde", "colore": "azzurro", "numero": 2}, {"tipo": "uovo", "disegno": "onde", "colore": "giallo", "numero": 4}, {"tipo": "uovo", "disegno": "onde", "colore": "azzurro", "numero": 6}, {"tipo": "uovo", "disegno": "onde", "colore": "verde", "numero": 8}, {"tipo": "vuoto"}], "pezzo_mancante": {"posto": 5, "di": 5}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "onde", "colore": "corallo", "numero": 9}, {"lettera": "B", "tipo": "uovo", "disegno": "onde", "colore": "azzurro", "numero": 8}, {"lettera": "C", "tipo": "uovo", "disegno": "onde", "colore": "corallo", "numero": 10}], "giusta": "C", "regola": {"tipo": "cresce", "di": 2}, "se_non_giusta_voce": "Ascolta: due, quattro, sei, otto…"}], "frase_a_voce": "Due alla volta, fino al vulcano!", "scena": {"testo": "Le uova a onde con i numeri stanno sui gradini del vulcano dormiglione, un gradino sì e uno no. Il vulcano dorme, senza fuoco e senza lava. Dall'ultimo uovo esce Starnutino e il pezzo di guscio gli salta in testa. Verso: «Etciù!».", "uscite": [{"dinosauretto": "Starnutino", "uovo": "onde"}], "versi": [{"chi": "Starnutino", "verso": "Etciù!"}]}, "lezioncina": {"nome_legge_solo_scritto": "Legge del Salto Doppio", "frasi_a_voce_e_scritte": ["Ogni uovo ha due in più di prima.", "Si salta un numero, come sui gradini!"]}}, {"numero": 11, "tipo": "confronto", "concetto": "Comparatori: toccare il segno maggiore, uguale o minore tra due gruppi", "animazione_se_giusta": "Lo sbuffo tondo col numero si posa sul nido come un cappello.", "animazione_se_non_giusta": "Lo sbuffo tondo fa una piroetta e torna sopra il vulcano.", "domande": [{"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "numero", "n": 3, "colore": "azzurro"}, "destra": {"tipo": "nido", "uova": 3}}, "segno_giusto": "=", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "B", "se_non_giusta_voce": "Sono tante uguali: serve il segno uguale."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "numero", "n": 4, "colore": "azzurro"}, "destra": {"tipo": "nido", "uova": 2}}, "segno_giusto": ">", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "A", "se_non_giusta_voce": "Più uova a sinistra: serve il maggiore."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "numero", "n": 1, "colore": "azzurro"}, "destra": {"tipo": "nido", "uova": 3}}, "segno_giusto": "<", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "C", "se_non_giusta_voce": "Meno uova a sinistra: serve il minore."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "numero", "n": 5, "colore": "azzurro"}, "destra": {"tipo": "nido", "uova": 5}}, "segno_giusto": "=", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "B", "se_non_giusta_voce": "Sono tante uguali: serve il segno uguale."}, {"domanda_a_voce": "Quale segno va in mezzo?", "comparatore": {"sinistra": {"tipo": "numero", "n": 2, "colore": "azzurro"}, "destra": {"tipo": "nido", "uova": 4}}, "segno_giusto": "<", "scelte": [{"lettera": "A", "segno": ">"}, {"lettera": "B", "segno": "="}, {"lettera": "C", "segno": "<"}], "giusta": "C", "se_non_giusta_voce": "Meno uova a sinistra: serve il minore."}], "frase_a_voce": "Numero e nido: confronto riuscito!", "scena": {"testo": "Un piccolo sbuffo tondo col numero si posa sul nido giusto, come un cappello. Trombetta soffia nella cresta una volta sola. Poi le uova del nido dondolano una a una. Verso: «Pepé!».", "uscite": [], "versi": [{"chi": "Trombetta", "verso": "Pepé!"}], "pepe_quante_volte": 1}, "lezioncina": {"nome_legge_solo_scritto": "Legge del Confronto", "frasi_a_voce_e_scritte": ["Un numero e un nido si confrontano.", "Conta il nido e scegli il segno."]}}, {"numero": 12, "tipo": "sequenza", "concetto": "Il pezzo che manca è in mezzo alla fila (tutte le sequenze, anche cresce di due)", "animazione_se_giusta": "L'uovo entra nel posto vuoto e la felce fa da ventaglio.", "animazione_se_non_giusta": "L'uovo dondola, fa «toc toc» e torna fra le tre scelte.", "domande": [{"domanda_a_voce": "Quale pezzo manca?", "fila": [{"tipo": "uovo", "disegno": "pallini"}, {"tipo": "uovo", "disegno": "righe"}, {"tipo": "uovo", "disegno": "pallini"}, {"tipo": "vuoto"}, {"tipo": "uovo", "disegno": "pallini"}, {"tipo": "uovo", "disegno": "righe"}], "pezzo_mancante": {"posto": 4, "di": 6}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "pallini"}, {"lettera": "B", "tipo": "uovo", "disegno": "righe"}, {"lettera": "C", "tipo": "uovo", "disegno": "fiori"}], "giusta": "B", "regola": {"tipo": "si ripete", "ogni": 2}, "se_non_giusta_voce": "Ascolta: pallini, righe, pallini, e poi?"}, {"domanda_a_voce": "Quale pezzo manca?", "fila": [{"tipo": "contorno", "nome": "nido"}, {"tipo": "contorno", "nome": "felce"}, {"tipo": "contorno", "nome": "felce"}, {"tipo": "contorno", "nome": "nido"}, {"tipo": "vuoto"}, {"tipo": "contorno", "nome": "felce"}, {"tipo": "contorno", "nome": "nido"}], "pezzo_mancante": {"posto": 5, "di": 7}, "scelte": [{"lettera": "A", "tipo": "contorno", "nome": "felce"}, {"lettera": "B", "tipo": "contorno", "nome": "nido"}, {"lettera": "C", "tipo": "contorno", "nome": "vulcano"}], "giusta": "A", "regola": {"tipo": "si ripete", "ogni": 3}, "se_non_giusta_voce": "Ascolta: nido, felce, felce, nido, e poi?"}, {"domanda_a_voce": "Quale pezzo manca?", "fila": [{"tipo": "dinosauretto", "nome": "Trombetta"}, {"tipo": "dinosauretto", "nome": "Alucce"}, {"tipo": "dinosauretto", "nome": "Starnutino"}, {"tipo": "dinosauretto", "nome": "Trombetta"}, {"tipo": "vuoto"}, {"tipo": "dinosauretto", "nome": "Starnutino"}], "pezzo_mancante": {"posto": 5, "di": 6}, "scelte": [{"lettera": "A", "tipo": "dinosauretto", "nome": "Starnutino"}, {"lettera": "B", "tipo": "dinosauretto", "nome": "Trombetta"}, {"lettera": "C", "tipo": "dinosauretto", "nome": "Alucce"}], "giusta": "C", "regola": {"tipo": "si ripete", "ogni": 3}, "se_non_giusta_voce": "Ascolta: Trombetta, Alucce, Starnutino, Trombetta, e poi?"}, {"domanda_a_voce": "Quale pezzo manca?", "fila": [{"tipo": "uovo", "disegno": "liscio", "colore": "giallo", "numero": 4}, {"tipo": "uovo", "disegno": "liscio", "colore": "verde", "numero": 5}, {"tipo": "vuoto"}, {"tipo": "uovo", "disegno": "liscio", "colore": "corallo", "numero": 7}, {"tipo": "uovo", "disegno": "liscio", "colore": "azzurro", "numero": 8}], "pezzo_mancante": {"posto": 3, "di": 5}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "liscio", "colore": "verde", "numero": 7}, {"lettera": "B", "tipo": "uovo", "disegno": "liscio", "colore": "giallo", "numero": 6}, {"lettera": "C", "tipo": "uovo", "disegno": "liscio", "colore": "verde", "numero": 5}], "giusta": "B", "regola": {"tipo": "cresce", "di": 1}, "se_non_giusta_voce": "Ascolta: quattro, cinque, e poi?"}, {"domanda_a_voce": "Quale pezzo manca?", "fila": [{"tipo": "uovo", "disegno": "liscio", "colore": "verde", "numero": 2}, {"tipo": "uovo", "disegno": "liscio", "colore": "corallo", "numero": 4}, {"tipo": "vuoto"}, {"tipo": "uovo", "disegno": "liscio", "colore": "azzurro", "numero": 8}, {"tipo": "uovo", "disegno": "liscio", "colore": "giallo", "numero": 10}], "pezzo_mancante": {"posto": 3, "di": 5}, "scelte": [{"lettera": "A", "tipo": "uovo", "disegno": "liscio", "colore": "verde", "numero": 5}, {"lettera": "B", "tipo": "uovo", "disegno": "liscio", "colore": "corallo", "numero": 7}, {"lettera": "C", "tipo": "uovo", "disegno": "liscio", "colore": "verde", "numero": 6}], "giusta": "C", "regola": {"tipo": "cresce", "di": 2}, "se_non_giusta_voce": "Ascolta: due, quattro, e poi?"}], "frase_a_voce": "Fila completa! Il nido fa festa.", "scena": {"testo": "Otto uova nel nido grande, in due file da quattro, vicino alla felce. Prima si aprono le quattro dietro, poi le quattro davanti. Ogni dinosauretto esce dal suo uovo e fa il suo verso, uno alla volta. Versi: «Boing-boing!», «Prrr-up!», «Ih ih ih!», «Uff... puf!», «Toc-toc!», «Etciù!», «Fiu-fiu!», «Pepé!».", "file": {"dietro": ["pallini", "righe", "fiori", "triangoli"], "davanti": ["liscio", "onde", "quadretti", "stelle"]}, "uscite": [{"dinosauretto": "Collolungo", "uovo": "pallini", "fila": "dietro"}, {"dinosauretto": "Tre Cornetti", "uovo": "righe", "fila": "dietro"}, {"dinosauretto": "Piastrina", "uovo": "fiori", "fila": "dietro"}, {"dinosauretto": "Bracciacorte", "uovo": "triangoli", "fila": "dietro"}, {"dinosauretto": "Codamazza", "uovo": "liscio", "fila": "davanti"}, {"dinosauretto": "Starnutino", "uovo": "onde", "fila": "davanti"}, {"dinosauretto": "Alucce", "uovo": "quadretti", "fila": "davanti"}, {"dinosauretto": "Trombetta", "uovo": "stelle", "fila": "davanti"}], "versi": [{"chi": "Collolungo", "verso": "Boing-boing!", "durata_circa_s": 1}, {"chi": "Tre Cornetti", "verso": "Prrr-up!", "durata_circa_s": 1}, {"chi": "Piastrina", "verso": "Ih ih ih!", "durata_circa_s": 1}, {"chi": "Bracciacorte", "verso": "Uff... puf!", "durata_circa_s": 1}, {"chi": "Codamazza", "verso": "Toc-toc!", "durata_circa_s": 1}, {"chi": "Starnutino", "verso": "Etciù!", "durata_circa_s": 1}, {"chi": "Alucce", "verso": "Fiu-fiu!", "durata_circa_s": 1}, {"chi": "Trombetta", "verso": "Pepé!", "durata_circa_s": 1}], "durata_totale_s": 12}, "lezioncina": {"nome_legge_solo_scritto": "Legge Universale del Nido", "frasi_a_voce_e_scritte": ["Il buco può stare anche in mezzo!", "Guarda prima e dopo: la fila lo dice!"]}}];
+
+const REGOLE = {"lettere_scelte":"A, B, C da sinistra a destra","grandezza":"grande o piccolo; se manca, misura normale","scelte_confronto":"la lettera della scelta è la stessa del nido","uovo_col_numero":"sopra il guscio un cerchio carta #F3EAD7 con contorno #3B3550; dentro il numero grande in Andika Bold #2E3A59; il colore del guscio è quello del campo «colore», non quello del disegno; mai due uova vicine dello stesso colore","disegno_uova_nei_nidi":"pallini, corallo: tutte uguali, così si conta e basta (livelli 2, 9, 11)","verso":"si dice a voce e si scrive sullo schermo","verso_durata_circa_s":1,"nome_legge":"solo scritto, sopra la frase della lezioncina, 48 px","frase_fine_livello_12":"64 px, nella larghezza della fila","dinosauretto_esce_da":{"Collolungo":"pallini","Tre Cornetti":"righe","Piastrina":"fiori","Bracciacorte":"triangoli","Codamazza":"liscio","Alucce":"quadretti","Trombetta":"stelle","Starnutino":"onde"},"versi_dinosauretti":{"Collolungo":"Boing-boing!","Tre Cornetti":"Prrr-up!","Piastrina":"Ih ih ih!","Bracciacorte":"Uff... puf!","Codamazza":"Toc-toc!","Alucce":"Fiu-fiu!","Trombetta":"Pepé!","Starnutino":"Etciù!"},"colori_uova":{"pallini":"corallo","quadretti":"corallo","righe":"azzurro","stelle":"azzurro","triangoli":"giallo","onde":"giallo","liscio":"verde","fiori":"verde"},"colori_hex":{"corallo":"#E8806F","azzurro":"#9BD7EE","giallo":"#F6D55C","verde":"#8CCB7E"}};
+
+/* 20 frasi a voce della EIN-3599 v2: si dicono soltanto (parla), non si scrivono. */
+const FRASI = {"G":[["Sì! La fila adesso è contenta.","sequenza"],["Proprio quello! Che occhio.",""],["Giusto! L'uovo ha trovato casa.","sequenza"],["Esatto. Anche il nido applaude.",""],["Visto giusto! Si va avanti.",""],["Perfetto. Nemmeno un uovo fuori posto.","sequenza"],["Giusto! Contato proprio bene.","confronto"],["Che fila! Il vulcano sbuffa contento.","sequenza"]],"S":[["Ops! Quell'uovo si è perso.",""],["Quasi! Guarda di nuovo la fila.","sequenza"],["Uh, la fila fa una smorfia. Riprova.","sequenza"],["Quell'uovo voleva solo farsi notare.",""],["Conta ancora, piano piano, con il dito.","confronto"],["Mmm, la fila non torna. Riproviamo?","sequenza"],["L'uovo arrossisce: toccava a un altro.",""],["Prova un'altra risposta. Il nido aspetta.",""]],"U":[["Uguale! Stesse uova di qua e di là.",""],["Uguale! I due nidi sono gemelli.",""],["Pari pari! Che bella coppia.",""],["Uguale! I dinosauretti si danno il cinque.",""]]};
+
+/* Badge (EIN-3602, scelto il 17/12/2026) e consegna di Einstein: il video lo mette il menu (ej.js). */
+const BADGE_NOME = "Detective degli schemi e delle quantità";
+/* disegno di scorta, per quando il menu non c'è (prova sul computer): il vero sta in menu/badge.js */
+const SVG_BADGE_SCORTA = "<svg class=\"competenza\" viewBox=\"0 0 148 96\"><rect x=\"0\" y=\"0\" width=\"148\" height=\"96\" rx=\"0\" fill=\"#C2701A\" stroke=\"#1A0B35\" stroke-width=\"0\"/><path d=\"M74 52L224.0 52.0L222.2 75.5Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L216.7 98.4L207.7 120.1Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L195.4 140.2L180.1 158.1Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L162.2 173.4L142.1 185.6Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L120.4 194.7L97.5 200.2Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L74.0 202.0L50.5 200.2Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L27.7 194.7L5.9 185.7Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L-14.2 173.4L-32.1 158.1Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L-47.3 140.2L-59.6 120.1Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L-68.7 98.4L-74.2 75.5Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L-76.0 52.0L-74.2 28.5Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L-68.7 5.7L-59.7 -16.1Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L-47.4 -36.2L-32.1 -54.1Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L-14.2 -69.3L5.9 -81.6Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L27.6 -90.7L50.5 -96.2Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L74.0 -98.0L97.4 -96.2Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L120.3 -90.7L142.1 -81.7Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L162.1 -69.4L180.0 -54.1Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L195.3 -36.2L207.6 -16.1Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M74 52L216.7 5.6L222.1 28.5Z\" fill=\"#F2A33A\" stroke=\"none\" stroke-width=\"0\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><rect x=\"4\" y=\"30\" width=\"96\" height=\"40\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#1A0B35\" stroke-width=\"2\"/><ellipse cx=\"14\" cy=\"50\" rx=\"7\" ry=\"10\" fill=\"#E8806F\" stroke=\"#1A0B35\" stroke-width=\"2\"/><circle cx=\"11.5\" cy=\"46\" r=\"1.6\" fill=\"#FFFFFF\" stroke=\"#1A0B35\" stroke-width=\"1\"/><circle cx=\"16.5\" cy=\"51\" r=\"1.6\" fill=\"#FFFFFF\" stroke=\"#1A0B35\" stroke-width=\"1\"/><circle cx=\"12.5\" cy=\"56\" r=\"1.6\" fill=\"#FFFFFF\" stroke=\"#1A0B35\" stroke-width=\"1\"/><ellipse cx=\"32\" cy=\"50\" rx=\"7\" ry=\"10\" fill=\"#9BD7EE\" stroke=\"#1A0B35\" stroke-width=\"2\"/><path d=\"M26 45H38M25 51H39M27 57H37\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><ellipse cx=\"50\" cy=\"50\" rx=\"7\" ry=\"10\" fill=\"#E8806F\" stroke=\"#1A0B35\" stroke-width=\"2\"/><circle cx=\"47.5\" cy=\"46\" r=\"1.6\" fill=\"#FFFFFF\" stroke=\"#1A0B35\" stroke-width=\"1\"/><circle cx=\"52.5\" cy=\"51\" r=\"1.6\" fill=\"#FFFFFF\" stroke=\"#1A0B35\" stroke-width=\"1\"/><circle cx=\"48.5\" cy=\"56\" r=\"1.6\" fill=\"#FFFFFF\" stroke=\"#1A0B35\" stroke-width=\"1\"/><ellipse cx=\"68\" cy=\"50\" rx=\"7\" ry=\"10\" fill=\"#9BD7EE\" stroke=\"#1A0B35\" stroke-width=\"2\"/><path d=\"M62 45H74M61 51H75M63 57H73\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><rect x=\"79\" y=\"38\" width=\"16\" height=\"24\" rx=\"4\" fill=\"none\" stroke=\"#1A0B35\" stroke-width=\"2\"/><text x=\"87\" y=\"56\" font-size=\"15\" font-family=\"Impact\" fill=\"#1A0B35\" text-anchor=\"middle\">?</text><rect x=\"4\" y=\"76\" width=\"96\" height=\"14\" rx=\"5\" fill=\"#FFFFFF\" stroke=\"#1A0B35\" stroke-width=\"2\"/><ellipse cx=\"16\" cy=\"83\" rx=\"4.5\" ry=\"5.5\" fill=\"#E8806F\" stroke=\"#1A0B35\" stroke-width=\"1.6\"/><ellipse cx=\"30\" cy=\"83\" rx=\"4.5\" ry=\"5.5\" fill=\"#E8806F\" stroke=\"#1A0B35\" stroke-width=\"1.6\"/><ellipse cx=\"44\" cy=\"83\" rx=\"4.5\" ry=\"5.5\" fill=\"#E8806F\" stroke=\"#1A0B35\" stroke-width=\"1.6\"/><ellipse cx=\"62.0\" cy=\"83\" rx=\"3\" ry=\"5.5\" fill=\"#8CCB7E\" stroke=\"#1A0B35\" stroke-width=\"1.4\"/><ellipse cx=\"69.5\" cy=\"83\" rx=\"3\" ry=\"5.5\" fill=\"#8CCB7E\" stroke=\"#1A0B35\" stroke-width=\"1.4\"/><ellipse cx=\"77.0\" cy=\"83\" rx=\"3\" ry=\"5.5\" fill=\"#8CCB7E\" stroke=\"#1A0B35\" stroke-width=\"1.4\"/><ellipse cx=\"84.5\" cy=\"83\" rx=\"3\" ry=\"5.5\" fill=\"#8CCB7E\" stroke=\"#1A0B35\" stroke-width=\"1.4\"/><ellipse cx=\"92.0\" cy=\"83\" rx=\"3\" ry=\"5.5\" fill=\"#8CCB7E\" stroke=\"#1A0B35\" stroke-width=\"1.4\"/><g transform=\"translate(124 52) scale(0.5)\"><path d=\"M-14-10Q-48-4-52 36Q-32 22-18 30Q-14 12-6 10Z\" fill=\"#E5372E\" stroke=\"#1A0B35\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M14-10Q38 4 44 22Q28 18 18 26Z\" fill=\"#B8241C\" stroke=\"#1A0B35\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M-9 18L-17 36L-28 38\" fill=\"none\" stroke=\"#1A0B35\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M-9 18L-17 36L-28 38\" fill=\"none\" stroke=\"#2E86F0\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M7 18L19 34L30 32\" fill=\"none\" stroke=\"#1A0B35\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M7 18L19 34L30 32\" fill=\"none\" stroke=\"#2E86F0\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M-18-12L14-16L20 14L2 22L-16 16Z\" fill=\"#2E86F0\" stroke=\"#1A0B35\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M-16 -8L-28 10L-34 30\" fill=\"none\" stroke=\"#1A0B35\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M-16 -8L-28 10L-34 30\" fill=\"none\" stroke=\"#E8F1FF\" stroke-width=\"6.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><circle cx=\"-34\" cy=\"30\" r=\"6.5\" fill=\"#FFD21F\" stroke=\"#1A0B35\" stroke-width=\"2.4\"/><path d=\"M14 -10L28 -4L36 -24\" fill=\"none\" stroke=\"#1A0B35\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M14 -10L28 -4L36 -24\" fill=\"none\" stroke=\"#E8F1FF\" stroke-width=\"6.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><circle cx=\"36\" cy=\"-24\" r=\"6.5\" fill=\"#FFD21F\" stroke=\"#1A0B35\" stroke-width=\"2.4\"/><path d=\"M0 0m-1-8l11 4v8q-3 8-11 11q-8-3-11-11v-8Z\" fill=\"#FFD21F\" stroke=\"#1A0B35\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M-14-38L12-42L18-18L-10-14Z\" fill=\"#E8F1FF\" stroke=\"#1A0B35\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M-10-31L14-35L15-24L-8-21Z\" fill=\"#14E0FF\" stroke=\"#1A0B35\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><circle cx=\"-2\" cy=\"-27\" r=\"2.2\" fill=\"#1A0B35\" stroke=\"#1A0B35\" stroke-width=\"0\"/><circle cx=\"8\" cy=\"-29\" r=\"2.2\" fill=\"#1A0B35\" stroke=\"#1A0B35\" stroke-width=\"0\"/><path d=\"M-1-42V-48\" fill=\"none\" stroke=\"#1A0B35\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><circle cx=\"-1\" cy=\"-50\" r=\"3.2\" fill=\"#E5372E\" stroke=\"#1A0B35\" stroke-width=\"2\"/></g></svg>";
+const HOME_URL = "/giochi-junior/";  // la griglia dei giochi
+const CHIAVE = "uova-di-dino-pazze:livello";
+
+/* Voci registrate con ElevenLabs (voci/indice.json: frase -> file). Una alla volta: se ne sta parlando una, la nuova aspetta (al massimo una in coda). */
+let VOCI = {}, voceInCorso = null, vociInCoda = [];
+function caricaVoci() { if (!PROVA && !FOTO) fetch("voci/indice.json").then(r => r.json()).then(d => { VOCI = d; }).catch(() => {}); }
+function parla(testo) {
+  const f = VOCI[testo]; if (!f) return;
+  if (voceInCorso && !voceInCorso.ended) { vociInCoda = [f]; return; }
+  suonaVoce(f);
+}
+let musica = null;
+function avviaMusica() { if (PROVA || FOTO || musica) return; musica = new Audio("voci/musica-gioco.mp3"); musica.loop = true; musica.volume = 0.12; musica.play().catch(() => { musica = null; }); }
+function suono(f) { if (PROVA || FOTO) return; const a = new Audio("voci/" + f); a.play().catch(() => {}); }
+function suonaVoce(f) {
+  const a = new Audio("voci/" + f); voceInCorso = a;
+  a.onended = () => { if (vociInCoda.length) suonaVoce(vociInCoda.shift()); };
+  a.play().catch(() => {});
+}
+
+/* dinosauretti: chiave del disegno, uovo da cui esce, colore del guscio (EIN-3597) */
+const slug = s => String(s).toLowerCase().replace(/\s+/g, "-");
+const DINO = {};
+for (const nome in REGOLE.dinosauretto_esce_da) {
+  const uovo = REGOLE.dinosauretto_esce_da[nome];
+  DINO[slug(nome)] = {nome, uovo: "uovo-" + uovo, verso: REGOLE.versi_dinosauretti[nome], colore: REGOLE.colori_uova[uovo]};
+}
+const DINO_DA_UOVO = {};
+for (const k in DINO) DINO_DA_UOVO[DINO[k].uovo] = k;
+DINO_DA_UOVO["uovo-numero"] = DINO_DA_UOVO["uovo-liscio"];   // per ora: dall'uovo col numero esce Codamazza
+const COLORI = {corallo: "#E8806F", azzurro: "#9BD7EE", giallo: "#F6D55C", verde: "#8CCB7E"};
+
+/* ==================================================================
+   3. TEMPO: un orologio solo, in decimi di secondo, che STOP può fermare.
+   ================================================================== */
+const P = new URLSearchParams(location.search);
+const PROVA = P.get("prova") === "1";
+const FOTO = P.get("foto") || "";
+const PASSO_FISSO = PROVA || FOTO !== "";
+const VEL = PROVA ? Number(P.get("vel") || 4) : 1;
+let tempo = 0, ultimo = null, inPausa = false, congelato = false;
+const attive = new Set();
+function tick(now) {
+  let dt;
+  if (PASSO_FISSO) dt = 16 * VEL; else { dt = ultimo === null ? 0 : Math.min(100, now - ultimo); ultimo = now; }
+  if (!inPausa && !congelato) {
+    tempo += dt;
+    for (const a of Array.from(attive)) a.passo();
+    vivi();
+  }
+  if (PASSO_FISSO) setTimeout(() => tick(0), 16); else requestAnimationFrame(tick);
+}
+function anima(decimi, fn) {
+  return new Promise(ok => {
+    const a = {inizio: tempo, passo() {
+      const d = (tempo - a.inizio) / 100;
+      if (d >= decimi) { fn(decimi); attive.delete(a); ok(); } else fn(d);
+    }};
+    attive.add(a); fn(0);
+  });
+}
+const pausa = decimi => anima(decimi, () => {});     // come pausa(ms) della prova, ma in decimi
+
+/* curve dei CSS della prova: ease (predefinita) e ease-in-out */
+function bezier(x1, y1, x2, y2) {
+  const B = (t, a, b) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
+  return x => { let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (B(m, x1, x2) < x) lo = m; else hi = m; } return B((lo + hi) / 2, y1, y2); };
+}
+const EASE = {l: t => t, e: bezier(.25, .1, .25, 1), io: bezier(.42, 0, .58, 1)};
+function kf(tab, d) {
+  if (d <= tab[0][0]) return tab[0][1];
+  for (let i = 0; i < tab.length - 1; i++) {
+    const a = tab[i], b = tab[i + 1];
+    if (d < b[0]) {
+      const t = EASE[b[2] || "l"]((d - a[0]) / (b[0] - a[0]));
+      if (Array.isArray(a[1])) return a[1].map((v, j) => v + (b[1][j] - v) * t);
+      return a[1] + (b[1] - a[1]) * t;
+    }
+  }
+  return tab[tab.length - 1][1];
+}
+
+/* ==================================================================
+   4. ANIMAZIONI DELLA PROVA (stessi tempi e stessi fotogrammi)
+      salta 1,6 s · SPLOP 1,2 s · dondola 0,5 s · coriandoli 1,4 s · schizzi 1 s
+      valori: [su in % , larghezza %, altezza %]; punto fermo (50%, 74%)
+   ================================================================== */
+const SALTA = [[0,[0,100,100]],[0.96,[0,106,92],"e"],[1.92,[-2,97,104],"e"],[3.2,[0,104,95],"e"],[4.8,[-4,97,104],"e"],
+               [6.08,[0,105,94],"e"],[8,[-6,100,100],"e"],[13.6,[-6,100,100],"e"],[16,[0,100,100],"e"]];
+const SPLOP = [[0,[0,100,100]],[3,[0,95,108],"e"],[3.6,[0,106,88],"e"],[7.8,[0,104,90],"e"],[9.6,[0,98,104],"e"],[12,[0,100,100],"e"]];
+const DONDOLA = [[0,0],[1.25,7,"io"],[2.5,-7,"io"],[3.75,4,"io"],[5,0,"io"]];
+const COL_CORIANDOLI = ["#E8806F", "#9BD7EE", "#F6D55C", "#8CCB7E"];
+
+/* muove un pezzo: nei dinosauretti solo il corpo (guscio e ombra stanno fermi, EIN-3601) */
+function muovi(box, v, rot) {
+  const svg = box.querySelector("svg"), corpo = svg && svg.querySelector(".corpo");
+  if (corpo && svg.classList.contains("dino")) {
+    corpo.setAttribute("transform", `translate(0 ${v[0]}) translate(50 74) rotate(${rot || 0}) scale(${v[1] / 100} ${v[2] / 100}) translate(-50 -74)`);
+  } else {
+    box.querySelector(".dis").style.transform = `translateY(${v[0]}%) rotate(${rot || 0}deg) scale(${v[1] / 100},${v[2] / 100})`;
+  }
+}
+function fermaPezzo(box) {
+  const svg = box.querySelector("svg"), corpo = svg && svg.querySelector(".corpo");
+  if (corpo) corpo.removeAttribute("transform");
+  const d = box.querySelector(".dis"); if (d) d.style.transform = "";
+}
+async function dondola(box) {
+  const d = box.querySelector(".dis");
+  await anima(5, t => { d.style.transform = `rotate(${kf(DONDOLA, t)}deg)`; });
+  d.style.transform = "";
+}
+async function salta(box, ripeti) {
+  const svg = box.querySelector("svg"); const dino = svg && svg.classList.contains("dino");
+  if (dino) { svg.dataset.occupato = "1"; faccia(svg, "contento"); svg.dataset.cor = "1"; }
+  for (let r = 0; r < (ripeti ? 2 : 1); r++) await anima(16, t => muovi(box, kf(SALTA, t)));
+  fermaPezzo(box);
+  if (dino) { faccia(svg, "fermo"); svg.dataset.occupato = "0"; svg.dataset.cor = "0"; aggiornaPezzi(svg); }
+}
+async function splop(box) {
+  const svg = box.querySelector("svg"); const dino = svg && svg.classList.contains("dino");
+  if (dino) svg.dataset.occupato = "1";
+  await anima(12, t => {
+    muovi(box, kf(SPLOP, t));
+    if (dino) faccia(svg, t >= 3 && t < 9.6 ? "splop" : "fermo");
+  });
+  fermaPezzo(box);
+  if (dino) { faccia(svg, "fermo"); svg.dataset.occupato = "0"; }
+}
+/* coriandoli della prova: partono dal bordo alto del pezzo, salgono e cadono in 1,4 s */
+function coriandoli(quanti, box) {
+  const S = box.offsetWidth, k = S / 331, x0 = box.offsetLeft, y0 = box.offsetTop;
+  const lato = Math.max(14, 14 * k), pezzi = [];
+  for (let i = 0; i < quanti; i++) {
+    const c = document.createElement("div");
+    c.className = "coriandolo"; c.style.background = COL_CORIANDOLI[i % 4];
+    c.style.width = c.style.height = lato + "px";
+    c.style.left = (x0 + S * (0.18 + caso() * 0.52)) + "px"; c.style.top = (y0 + S * 0.17) + "px";
+    $("festa").appendChild(c);
+    pezzi.push({c, dx: (caso() - .5) * 240 * k, dy: (-80 - caso() * 60) * k});
+  }
+  return anima(14, t => pezzi.forEach(p => {
+    const f = t / 14;
+    let x, y, o;
+    if (f < .4) { x = p.dx * f / .4; y = p.dy * f / .4; o = 1; }
+    else { const g = (f - .4) / .6; x = p.dx + (p.dx * 0.1) * g; y = p.dy + 200 * k * g; o = 1 - g; }
+    p.c.style.transform = `translate(${x}px,${y}px)`; p.c.style.opacity = o;
+  })).then(() => pezzi.forEach(p => p.c.remove()));
+}
+/* 4 schizzi dello SPLOP, del colore del guscio, ai lati in basso */
+function schizzi(box, colore) {
+  const S = box.offsetWidth, k = S / 331, lato = Math.max(14, 16 * k), pezzi = [];
+  for (const [x, y] of [[10, 84], [90, 84], [15, 76], [85, 76]]) {
+    const s = document.createElement("div");
+    s.className = "schizzo"; s.style.background = colore;
+    s.style.width = s.style.height = lato + "px";
+    s.style.left = (box.offsetLeft + S * x / 100 - lato / 2) + "px"; s.style.top = (box.offsetTop + S * y / 100 - lato / 2) + "px";
+    $("festa").appendChild(s); pezzi.push(s);
+  }
+  return anima(10, t => pezzi.forEach(s => {
+    const f = t / 10;
+    s.style.transform = `scale(${f < .3 ? .3 + .7 * f / .3 : 1})`; s.style.opacity = f < .3 ? 1 : 1 - (f - .3) / .7;
+  })).then(() => pezzi.forEach(s => s.remove()));
+}
+function scuoti() { $("palco").animate([{translate: "0 0"}, {translate: "-14px 8px"}, {translate: "12px -8px"}, {translate: "-8px 5px"}, {translate: "0 0"}], {duration: 450}); }
+function gnam(slot) { slot.animate([{transform: "scaleX(1)"}, {transform: "scaleX(.55)"}, {transform: "scaleX(1.12)"}, {transform: "scaleX(.55)"}, {transform: "scaleX(1)"}], {duration: 1100}); }
+/* SPLOP: una macchia grande sotto l'uovo e dieci gocce che volano lontano */
+function splatGrande(box, colore) {
+  const S = box.offsetWidth, cx = box.offsetLeft + S / 2, cy = box.offsetTop + S * .78, gocce = [];
+  const m = document.createElement("div");
+  m.className = "schizzo"; m.style.cssText = `background:${colore};width:${S * .9}px;height:${S * .26}px;border-radius:50%;left:${cx - S * .45}px;top:${cy - S * .1}px;opacity:.9`;
+  $("festa").appendChild(m); gocce.push(m);
+  const rag = [];
+  for (let i = 0; i < 10; i++) {
+    const g = document.createElement("div"), l = 16 + caso() * 22;
+    g.className = "schizzo"; g.style.cssText = `background:${colore};width:${l}px;height:${l}px;left:${cx - l / 2}px;top:${cy - l / 2}px`;
+    $("festa").appendChild(g); rag.push({g, dx: (caso() - .5) * S * 2.2, dy: -S * (.2 + caso() * .5)}); gocce.push(g);
+  }
+  return anima(14, t => { const f = t / 14; rag.forEach(r => { r.g.style.transform = `translate(${r.dx * f}px,${r.dy * 4 * f * (1 - f) + 80 * f * f}px)`; r.g.style.opacity = 1 - f * f; }); m.style.opacity = .9 * (1 - f * f); })
+    .then(() => gocce.forEach(g => g.remove()));
+}
+/* scritta grande che compare e sparisce (0,25 s), come «verso» nella prova */
+function scrittaPer(testo, decimi) {
+  const s = $("scritta"), dom = $("domanda");
+  const nascondiDomanda = s.style.top === dom.style.top;
+  scrivi(s, testo);
+  return anima(decimi + 2.5, t => {
+    const o = t < 2.5 ? t / 2.5 : (t < decimi ? 1 : 1 - (t - decimi) / 2.5);
+    s.style.opacity = o;
+    if (nascondiDomanda) dom.style.opacity = 0;
+  }).then(() => { s.textContent = ""; s.style.opacity = 0; if (nascondiDomanda) dom.style.opacity = 1; });
+}
+
+/* ==================================================================
+   5. FACCINE DEI DINOSAURETTI (pezzi della EIN-3624)
+   ================================================================== */
+function dentro(svgTesto) { return (svgTesto || "").replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, ""); }
+function componiDino(svg, k) {
+  svg.classList.add("dino");
+  svg.querySelectorAll(".occhio,.pupilla,.bocca").forEach(e => e.setAttribute("data-base", "1"));
+  svg.querySelectorAll(".pupilla").forEach(p => { p.dataset.cx = p.getAttribute("cx"); p.dataset.cy = p.getAttribute("cy"); p.dataset.r = p.getAttribute("r"); });
+  const corpo = svg.querySelector(".corpo") || svg;
+  const g = (cls, html, dove) => { const e = document.createElementNS("http://www.w3.org/2000/svg", "g"); e.setAttribute("class", cls); e.innerHTML = html; e.style.display = "none"; (dove || corpo).appendChild(e); return e; };
+  g("f-contento", dentro(DISEGNI[k + "-occhi-a-mezzaluna"]) + dentro(DISEGNI[k + "-bocca-aperta"]));
+  g("f-chiusi", dentro(DISEGNI[k + "-occhi-chiusi"]));
+  g("f-splop", dentro(DISEGNI[k + "-bocca-a-o"]));
+  g("cor", dentro(DISEGNI["coriandoli"]), svg);
+  svg.dataset.f = "fermo";
+}
+function faccia(svg, f) {
+  if (!svg || svg.dataset.f === f) return;
+  svg.dataset.f = f;
+  const vedi = (sel, si) => svg.querySelectorAll(sel).forEach(e => { e.style.display = si ? "" : "none"; });
+  vedi("[data-base].occhio,[data-base].pupilla", f === "fermo" || f === "splop");
+  vedi("[data-base].bocca", f === "fermo" || f === "chiusi");
+  vedi(".f-contento", f === "contento"); vedi(".f-chiusi", f === "chiusi"); vedi(".f-splop", f === "splop");
+  svg.querySelectorAll("[data-base].pupilla").forEach(p => {
+    const s = f === "splop";
+    p.setAttribute("r", s ? p.dataset.r * 0.6 : p.dataset.r);
+    p.setAttribute("cx", s ? p.dataset.cx - 1 : p.dataset.cx); p.setAttribute("cy", s ? p.dataset.cy - 1 : p.dataset.cy);
+  });
+}
+function aggiornaPezzi(svg) { const c = svg.querySelector(".cor"); if (c) c.style.display = svg.dataset.cor === "1" ? "" : "none"; }
+/* fermo (EIN-3601): respira e sbatte gli occhi, 3 secondi che si ripetono */
+function vivi() {
+  const d = (tempo / 100) % 30;
+  document.querySelectorAll("svg.dino").forEach(svg => {
+    aggiornaPezzi(svg);
+    if (svg.dataset.occupato === "1" || svg.dataset.posa) return;
+    const s = d < 20 ? kf([[0,[100,100]],[10,[99,102],"io"],[20,[100,100],"io"]], d) : [100,100];
+    const corpo = svg.querySelector(".corpo");
+    if (corpo) corpo.setAttribute("transform", `translate(50 74) scale(${s[0] / 100} ${s[1] / 100}) translate(-50 -74)`);
+    faccia(svg, (d >= 22 && d < 23) ? "chiusi" : "fermo");
+  });
+}
+
+/* ==================================================================
+   6. PEZZI SULLO SCHERMO
+   ================================================================== */
+const $ = id => document.getElementById(id);
+function nomeDisegno(it) {
+  if (typeof it === "string") return it;
+  if (it.tipo === "uovo") return it.disegno ? "uovo-" + it.disegno : "uovo-numero";
+  if (it.tipo === "dinosauretto") return slug(it.nome);
+  return it.nome;                                     // felce, nido, vulcano
+}
+function dinoDi(it) {
+  const n = nomeDisegno(it);
+  if (DINO[n]) return n;
+  return DINO_DA_UOVO[n] || null;
+}
+/* un pezzo di S x S px; «piccolo» = 62% (EIN-3599), in basso al centro */
+function pezzo(it, S) {
+  const box = document.createElement("div");
+  box.className = "pezzo"; box.style.width = box.style.height = S + "px";
+  const g = (it && it.grandezza === "piccolo") ? 0.62 : 1, L = S * g;
+  const dis = document.createElement("div");
+  dis.className = "dis"; dis.style.cssText = `width:${L}px;height:${L}px;left:${(S - L) / 2}px;top:${S - L}px`;
+  const nome = nomeDisegno(it);
+  dis.innerHTML = DISEGNI[nome] || "";
+  box.appendChild(dis);
+  const svg = dis.querySelector("svg");
+  if (svg && DINO[nome]) {
+    componiDino(svg, nome);
+    if (it.posa === "che dorme") { svg.dataset.posa = "1"; faccia(svg, "chiusi"); }
+    else if (it.posa === "che saluta") { svg.dataset.posa = "1"; faccia(svg, "contento"); }
+    else if (it.posa === "seduto") { svg.dataset.posa = "1"; faccia(svg, "fermo"); }
+  }
+  if (svg && it && it.colore && COLORI[it.colore]) {
+    const g = svg.querySelector(".guscio"); if (g) g.setAttribute("fill", COLORI[it.colore]);   // colore dal JSON
+  }
+  if (it && it.numero !== undefined && it.numero !== null) {
+    // cerchio carta con contorno sopra il guscio, e dentro il numero grande
+    if (svg) svg.insertAdjacentHTML("beforeend", '<circle cx="50" cy="60" r="22" fill="#F3EAD7" stroke="#3B3550" stroke-width="2"/>');
+    const p = document.createElement("p");
+    p.className = "numero scritta"; const fs = Math.round(L * 0.3);
+    p.style.cssText = `font-size:${fs}px;line-height:${fs}px;height:${fs}px;top:${L * 0.6 - fs / 2}px;position:absolute;left:0;right:0`;
+    p.textContent = it.numero;
+    dis.appendChild(p);
+  }
+  return box;
+}
+/* scrive un testo; se con questo carattere non sta nel suo posto, lo rimpicciolisce (e lo annota) */
+const RIDOTTE = {};
+function scrivi(el, testo) {
+  el.style.fontSize = ""; el.style.lineHeight = "";
+  el.textContent = testo;
+  if (!testo) return;
+  const base = parseFloat(getComputedStyle(el).fontSize), largo = parseFloat(el.style.width) || el.offsetWidth;
+  const r = document.createRange(); r.selectNodeContents(el);
+  const w = r.getBoundingClientRect().width / ($("palco").getBoundingClientRect().width / 1920);
+  if (w > largo) {
+    const nuovo = Math.floor(base * largo / w * 0.98);
+    el.style.fontSize = nuovo + "px"; el.style.lineHeight = base + "px";
+    RIDOTTE[testo] = base + " px -> " + nuovo + " px";
+  }
+}
+function pulisci() {
+  $("area").innerHTML = ""; $("fascia").innerHTML = ""; $("festa").innerHTML = ""; $("sfondo-festa").innerHTML = "";
+  for (const id of ["domanda","scritta","legge","lezione1","lezione2"]) { $(id).textContent = ""; $(id).style.opacity = 1; $(id).style.transform = ""; }
+  $("scritta").style.top = "150px"; $("scritta").style.opacity = 0;
+  $("domanda").className = "scritta s96";
+  $("avanti").classList.add("nascosto");
+  SCELTE = []; BERSAGLI = [];
+}
+function disegnaPercorso(gialli) {
+  let s = "";
+  for (let k = 0; k < 5; k++)
+    s += `<circle id="pallino${k}" cx="${840 + 60 * k}" cy="80" r="18" fill="${k < gialli ? "#F6D55C" : "#FFFFFF"}" stroke="#3B3550" stroke-width="3"/>`;
+  $("percorso").innerHTML = s;
+}
+const CASA_SVG = '<svg viewBox="0 0 100 100" width="100%" height="100%"><polygon points="50,16 86,48 14,48" fill="#E8806F" stroke="#3B3550" stroke-width="4" stroke-linejoin="round"/>' +
+  '<rect x="24" y="46" width="52" height="38" fill="#9BD7EE" stroke="#3B3550" stroke-width="4" stroke-linejoin="round"/>' +
+  '<rect x="43" y="60" width="14" height="24" fill="#F3EAD7" stroke="#3B3550" stroke-width="4"/></svg>';
+
+/* ==================================================================
+   7. STATO
+   ================================================================== */
+let livello = 0, domanda = 0, diFila = 0, occupato = true, ultimaFrase = {};
+let SCELTE = [], BERSAGLI = [], filaInfo = null;
+let seme = 7;
+function caso() { seme = (seme * 16807) % 2147483647; return (seme - 1) / 2147483646; }
+function scegliFrase(gruppo, tipo) {
+  const tutte = FRASI[gruppo].filter(f => !f[1] || f[1] === tipo).map(f => f[0]);
+  let f; do { f = tutte[Math.floor(caso() * tutte.length)]; } while (tutte.length > 1 && f === ultimaFrase[gruppo]);
+  ultimaFrase[gruppo] = f; return f;
+}
+function salva(v) { try { localStorage.setItem(CHIAVE, String(v)); } catch (e) {} }
+function livelloSalvato() {
+  let v = null; try { v = localStorage.getItem(CHIAVE); } catch (e) {}
+  if (v === "fine") return "fine";
+  const n = parseInt(v, 10);
+  return (n >= 0 && n < LIVELLI.length) ? n : 0;
+}
+function luci(accese) { SCELTE.forEach(s => s.classList.toggle("luce", accese)); }
+const indice = lettera => "ABC".indexOf(lettera);
+const POSTI = {"a sinistra": 0, "in mezzo": 1, "a destra": 2};
+
+let videoVisto = false, videoPatternVisto = false;
+function mostraVideoComparatori(poi, file) {
+  const v = document.createElement("div");
+  v.id = "videoc"; v.style.cssText = "position:absolute;left:0;top:0;width:1920px;height:1080px;background:#F3EAD7;z-index:20";
+  v.innerHTML = '<video src="video/'+(file||"comparatori.mp4")+'" playsinline controls autoplay style="position:absolute;left:320px;top:110px;width:1280px;height:720px;background:#000;border:6px solid #3B3550;border-radius:24px"></video>' +
+    '<div id="continua" class="tasto luce" role="button" aria-label="Continua" style="left:880px;top:910px;width:150px;height:150px"><svg viewBox="0 0 100 100" width="142" height="142"><polygon points="36,24 76,50 36,76" fill="#8CCB7E" stroke="#3B3550" stroke-width="4" stroke-linejoin="round"/></svg></div>' +
+    '<svg id="freccia-continua" class="nascosto" viewBox="0 0 80 70"><path d="M40 6V50M18 30L40 54L62 30" fill="none" stroke="#CC1BA8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  $("palco").appendChild(v);
+  v.querySelector("video").addEventListener("ended", () => { $("freccia-continua").classList.remove("nascosto"); $("continua").classList.add("forte"); });
+  $("continua").addEventListener("click", () => { v.remove(); poi(); });
+}
+function avviaLivello(i) {
+  if (i === 0 && !videoPatternVisto && !PROVA && !FOTO && !navigator.webdriver) { videoPatternVisto = true; return mostraVideoComparatori(() => avviaLivello(0), "pattern.mp4"); }
+  if (i === 1 && !videoVisto && !PROVA && !FOTO) { videoVisto = true; return mostraVideoComparatori(() => avviaLivello(1)); }
+  livello = i; domanda = 0; diFila = 0;
+  salva(i);
+  disegnaPercorso(0);
+  mostraDomanda();
+}
+function mostraDomanda() {
+  avviaMusica();
+  pulisci();
+  const L = LIVELLI[livello], D = L.domande[domanda];
+  scrivi($("domanda"), D.domanda_a_voce);
+  parla(D.domanda_a_voce);
+  if (L.tipo === "sequenza") mostraSequenza(D); else mostraConfronto(L, D);
+  SCELTE.forEach((s, i) => s.addEventListener("click", () => scegli(i)));
+  occupato = false; luci(true);
+}
+
+/* --- sequenza: fila con un posto vuoto, 3 pezzi sotto --- */
+function mostraSequenza(D) {
+  const N = D.fila.length, gap = 24;
+  const S = Math.min(220, Math.floor((1840 - (N - 1) * gap) / N));
+  const x0 = 960 - (N * S + (N - 1) * gap) / 2, y0 = 560 - S / 2;
+  filaInfo = {S, y0, posto: null};
+  D.fila.forEach((it, i) => {
+    const x = x0 + i * (S + gap);
+    if (it.tipo === "vuoto") {
+      const p = document.createElement("div");
+      p.className = "posto blocco"; p.style.cssText = `left:${x}px;top:${y0}px;width:${S}px;height:${S}px`;
+      p.innerHTML = '<p class="scritta s96">?</p>';
+      $("area").appendChild(p); filaInfo.posto = {x, y: y0, el: p};
+    } else {
+      const b = pezzo(it, S); b.classList.add("blocco"); b.style.left = x + "px"; b.style.top = y0 + "px";
+      $("area").appendChild(b);
+    }
+  });
+  D.scelte.forEach((it, i) => {
+    const c = document.createElement("div");
+    c.className = "scelta cella blocco"; c.style.left = (680 + 200 * i) + "px";
+    const b = pezzo(it, 160); b.style.left = "0px"; b.style.top = "0px";
+    c.appendChild(b); $("fascia").appendChild(c);
+    SCELTE.push(c); BERSAGLI.push(b);
+  });
+}
+
+/* --- confronto (EIN-3598): tre nidi da toccare; livello 7: tre uova col numero nel nido --- */
+function trucco(D) {
+  const t = D.trucco_disegno || "";
+  for (const p in POSTI) if (t.includes(p)) {
+    if (t.includes("grandi e sparse")) return {i: POSTI[p], tipo: "grandi"};
+    if (t.includes("piccoli e stretti")) return {i: POSTI[p], tipo: "piccoli"};
+  }
+  return null;
+}
+const DINO_NEI_NIDI = ["collolungo", "tre-cornetti", "piastrina", "bracciacorte", "codamazza", "alucce"];
+function riempiNido(c, quanti, diDino, tr, larg, uovo) {
+  // larg: larghezza del nido in px; righe da 1 o 2
+  const righe = quanti <= 3 ? [quanti] : [Math.ceil(quanti / 2), Math.floor(quanti / 2)];
+  let base = diDino ? 120 : 100, passo = diDino ? 0.9 : 0.62, occ = diDino ? 0.85 : 0.56;
+  if (tr === "grandi") { base = 130; passo = 0.85; }
+  if (tr === "piccoli") { base = 80; passo = 0.62; }
+  const fondo = larg * 0.66;
+  righe.forEach((k, r) => {
+    const S = Math.min(base, (larg - 40) / ((k - 1) * passo + occ));
+    const y = r === 0 ? (righe.length > 1 ? fondo - 34 : fondo + 12) : fondo + 46;
+    for (let j = 0; j < k; j++) {
+      const n = (r === 0 ? 0 : righe[0]) + j;
+      const it = diDino ? {tipo: "dinosauretto", nome: DINO_NEI_NIDI[n % DINO_NEI_NIDI.length]} : uovo;
+      const b = pezzo(it, S);
+      b.style.left = (larg / 2 + (j - (k - 1) / 2) * S * passo - S / 2) + "px";
+      b.style.top = (y - S * 0.95) + "px";
+      c.appendChild(b);
+    }
+  });
+}
+function nido(x, y, w, h) {
+  const c = document.createElement("div");
+  c.className = "pezzo"; c.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+  c.innerHTML = '<div class="dis" style="left:0;top:0;width:100%;height:100%">' + DISEGNI["nido"].replace("<svg ", '<svg preserveAspectRatio="none" ') + "</div>";
+  return c;
+}
+/* uovo dei nidi: preso dal JSON (nido, domanda o livello); se manca, a pallini */
+function uovoDelNido(L, D, nd) {
+  const f = o => o && (o.uovo && typeof o.uovo === "object" ? o.uovo : (o.disegno || o.colore ? {disegno: o.disegno, colore: o.colore} : null));
+  const u = f(nd) || f(D.uova_nei_nidi) || f(D) || f(L.uova_nei_nidi) || {};
+  return {tipo: "uovo", disegno: u.disegno || "pallini", colore: u.colore};
+}
+function segnoSvg(q) {
+  const c = q === "=" ? '<path d="M24 38H76M24 62H76" stroke="#3B3550" stroke-width="12" stroke-linecap="round"/>'
+    : `<path d="${q === ">" ? "M30 18L72 50L30 82" : "M70 18L28 50L70 82"}" fill="none" stroke="#3B3550" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<svg viewBox="0 0 100 100" width="100%" height="100%">${c}</svg>`;
+}
+/* livelli dei comparatori: due gruppi, il riquadro in mezzo e i tre segni da toccare */
+function mostraComparatore(L, D) {
+  const C = D.comparatore;
+  const gruppo = (g, x) => {
+    if (g.tipo === "nido") {                               // uova in ordine, niente nido
+      const c = document.createElement("div");
+      c.className = "gruppo-uova blocco"; c.style.cssText = `position:absolute;left:${x}px;top:330px;width:480px;height:480px`;
+      const u = uovoDelNido(L, D, {}), k = g.uova, righe = k <= 3 ? [k] : [Math.ceil(k / 2), Math.floor(k / 2)];
+      const S = 215, passo = 225, y0 = righe.length === 1 ? 140 : 40;
+      righe.forEach((r, ri) => { for (let j = 0; j < r; j++) {
+        const b = pezzo(u, S);
+        b.style.left = (240 + (j - (r - 1) / 2) * passo - S / 2) + "px"; b.style.top = (y0 + ri * 215) + "px";
+        c.appendChild(b); } });
+      if (g.mostra_numero) { const nb = document.createElement("div"); nb.style.cssText = "position:absolute;left:180px;top:-60px;width:120px;height:120px;border-radius:60px;background:#F3EAD7;border:6px solid #3B3550;display:flex;align-items:center;justify-content:center;font:700 80px Andika,sans-serif;color:#2E3A59"; nb.textContent = g.uova; c.appendChild(nb); }
+      return c;
+    }
+    const b = pezzo({tipo: "uovo", disegno: "liscio", colore: g.colore, numero: g.n}, 300);
+    b.classList.add("blocco"); b.style.left = (x + 60) + "px"; b.style.top = "410px"; return b;
+  };
+  $("area").appendChild(gruppo(C.sinistra, 100)); $("area").appendChild(gruppo(C.destra, 1340));
+  const slot = document.createElement("div");
+  slot.id = "slot-segno"; slot.className = "blocco";
+  slot.style.cssText = "position:absolute;left:860px;top:540px;width:200px;height:200px;border:6px dashed #3B3550;border-radius:28px;background:#FFF6D9";
+  $("area").appendChild(slot);
+  D.scelte.forEach((s, i) => {
+    const c = document.createElement("div");
+    c.className = "scelta blocco"; c.style.cssText = `left:${960 + (i - 1) * 300 - 110}px;top:800px;width:220px;height:220px`;
+    c.innerHTML = segnoSvg(s.segno); $("area").appendChild(c);
+    SCELTE.push(c); BERSAGLI.push(c);
+  });
+}
+function mostraConfronto(L, D) {
+  if (D.comparatore) return mostraComparatore(L, D);
+  if (D.uova_col_numero) {                              // livello 7
+    const n = nido(510, 470, 900, 360); $("area").appendChild(n);   // sfondo: le uova sono i bottoni
+    D.uova_col_numero.forEach((it, i) => {
+      const c = document.createElement("div");
+      c.className = "scelta blocco"; c.style.cssText = `left:${600 + 260 * i}px;top:430px;width:200px;height:240px`;
+      const b = pezzo(it, 200); b.style.left = "0px"; b.style.top = "20px";
+      c.appendChild(b); $("area").appendChild(c);
+      SCELTE.push(c); BERSAGLI.push(b);
+    });
+    return;
+  }
+  const alto = D.nido_in_alto || D.sbuffo_col_numero !== undefined;
+  const yN = alto ? 450 : 440;
+  if (D.nido_in_alto) {                                 // livello 9: nido in alto, uova in fila
+    const k = D.nido_in_alto.uova, S = 80;
+    const c = nido(610, 262, 700, 170); c.classList.add("blocco");
+    for (let j = 0; j < k; j++) {
+      const b = pezzo(uovoDelNido(L, D, D.nido_in_alto), S);
+      b.style.left = (350 + (j - (k - 1) / 2) * 62 - S / 2) + "px"; b.style.top = (108 - S * 0.95) + "px";
+      c.appendChild(b);
+    }
+    $("area").appendChild(c);
+  }
+  if (D.sbuffo_col_numero !== undefined) {              // livello 11: vulcano e sbuffo col numero
+    const v = pezzo({tipo: "contorno", nome: "vulcano"}, 170); v.classList.add("blocco");
+    v.style.left = "700px"; v.style.top = "262px"; $("area").appendChild(v);
+    const s = document.createElement("div");
+    s.className = "pezzo blocco"; s.style.cssText = "left:900px;top:268px;width:160px;height:160px";
+    s.innerHTML = '<div class="dis" style="left:0;top:0;width:160px;height:160px"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#FFFFFF" stroke="#3B3550" stroke-width="2.5"/></svg>' +
+      `<p class="numero scritta" style="font-size:80px;line-height:80px;height:80px;top:40px">${D.sbuffo_col_numero}</p></div>`;
+    $("area").appendChild(s);
+  }
+  const tr = trucco(D);
+  D.nidi.forEach((nd, i) => {
+    const c = document.createElement("div");
+    c.className = "scelta nido-scelta blocco"; c.style.cssText = `left:${180 + 600 * i}px;top:${yN}px;width:360px;height:360px`;
+    c.innerHTML = DISEGNI["nido"];
+    const quanti = nd.uova !== undefined ? nd.uova : nd.dinosauretti;
+    riempiNido(c, quanti, nd.dinosauretti !== undefined, tr && tr.i === i ? tr.tipo : null, 360, uovoDelNido(L, D, nd));
+    $("area").appendChild(c);
+    SCELTE.push(c); BERSAGLI.push(c);
+  });
+}
+
+/* ==================================================================
+   8. RISPOSTA: festa o piccolo «SPLOP!» (prova + EIN-3601 parte 5)
+   ================================================================== */
+function scegli(i) {
+  if (occupato || inPausa) return;
+  occupato = true; luci(false);                         // blocco «occupato» della prova
+  const L = LIVELLI[livello], D = L.domande[domanda];
+  return i === indice(D.giusta) ? festa(L, D, i) : nonGiusta(L, D, i);
+}
+function boxDiBersaglio(b) {
+  if (b.classList.contains("pezzo")) return b;
+  // un nido intero: lo muovo come un pezzo
+  if (!b.querySelector(":scope > .dis")) {
+    const d = document.createElement("div"); d.className = "dis"; d.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:50% 74%";
+    while (b.firstChild) d.appendChild(b.firstChild);
+    b.appendChild(d);
+  }
+  return b;
+}
+async function nonGiusta(L, D, i) {
+  diFila = 0;                                           // la festa ricomincia piccola
+  const box = boxDiBersaglio(BERSAGLI[i]);
+  parla(scegliFrase("S", L.tipo));
+  await dondola(box);                                   // 0,5 s
+  const colore = (() => {
+    const it = D.uova_col_numero ? D.uova_col_numero[i] : (D.nidi ? uovoDelNido(L, D, D.nidi[i]) : (D.scelte || [])[i]);
+    const dn = it && it.tipo === "dinosauretto" ? dinoDi(it) : null;
+    if (dn) return COLORI[DINO[dn].colore];
+    if (it && it.colore && COLORI[it.colore]) return COLORI[it.colore];
+    if (it && it.disegno) return COLORI[REGOLE.colori_uova[it.disegno]];
+    return D.comparatore ? "#F6D55C" : "#C99A6E";
+  })();
+  const fatto = splop(box);                             // 1,2 s
+  await pausa(3.3);
+  scrittaPer("SPLOP!", 9);
+  schizzi(box, colore); splatGrande(box, colore); scuoti();
+  await fatto; await pausa(1);
+  if (D.comparatore) {                                   // la bocca guarda il nido grande, il segno giusto lampeggia
+    $("slot-segno").innerHTML = segnoSvg(D.segno_giusto);
+    const gi = SCELTE[indice(D.giusta)]; gi.classList.add("lampo");
+    scrittaPer(D.se_non_giusta_voce, 20);
+    setTimeout(() => gi.classList.remove("lampo"), 6000);
+  }
+  parla(D.se_non_giusta_voce);
+  occupato = false; luci(true);
+}
+
+async function festa(L, D, i) {
+  diFila = Math.min(5, diFila + 1);
+  const n = diFila, q = domanda;
+  const uguale = D.comparatore ? D.segno_giusto === "=" : (L.numero === 9 || L.numero === 11);
+  parla(scegliFrase(uguale ? "U" : "G", L.tipo));
+  const scelto = boxDiBersaglio(BERSAGLI[i]);
+  // 1) dondola (0,5 s), come nella prova
+  await dondola(scelto);
+  // 2) il pezzo va al suo posto; se è un uovo si apre e il dinosauretto salta
+  let it, nomeDino, box, S;
+  if (L.tipo === "sequenza") {
+    it = D.scelte[i]; nomeDino = dinoDi(it); S = filaInfo.S;
+    scelto.style.visibility = "hidden"; filaInfo.posto.el.style.visibility = "hidden";
+    box = pezzo(nomeDino ? Object.assign({}, it, {tipo: "dinosauretto", nome: DINO[nomeDino].nome, numero: undefined}) : it, S);
+    box.style.left = filaInfo.posto.x + "px"; box.style.top = filaInfo.y0 + "px";
+  } else if (D.comparatore) {
+    nomeDino = DINO_NEI_NIDI[0]; S = 240;
+    $("slot-segno").innerHTML = segnoSvg(D.segno_giusto);
+    box = pezzo({tipo: "dinosauretto", nome: DINO[nomeDino].nome}, S);
+    box.style.left = "840px"; box.style.top = "270px";
+  } else if (D.uova_col_numero) {
+    it = D.uova_col_numero[i]; nomeDino = dinoDi(it); S = 200;
+    scelto.style.visibility = "hidden";
+    box = pezzo({tipo: "dinosauretto", nome: DINO[nomeDino].nome}, S);
+    box.style.left = (600 + 260 * i) + "px"; box.style.top = "450px";
+  } else {
+    const nd = D.nidi[i];
+    nomeDino = nd.dinosauretti !== undefined ? DINO_NEI_NIDI[0] : dinoDi(uovoDelNido(L, D, nd));
+    S = 270; box = pezzo({tipo: "dinosauretto", nome: DINO[nomeDino].nome}, S);
+    box.style.left = (180 + 600 * i + 45) + "px"; box.style.top = (SCELTE[i].offsetTop - 10) + "px";
+  }
+  box.classList.add("blocco");
+  $("area").appendChild(box);
+  if (n >= 3) {                                          // alone giallo dietro (EIN-3601, 3 di fila)
+    const R = 190 * S / 270, cx = box.offsetLeft + S / 2, cy = box.offsetTop + S / 2;
+    $("sfondo-festa").innerHTML = `<svg width="1920" height="1080" viewBox="0 0 1920 1080"><circle id="alone" cx="${cx}" cy="${cy}" r="0" fill="#F4E3AC"/></svg>`;
+    anima(3, t => $("alone").setAttribute("r", R * EASE.e(t / 3)));
+  }
+  const fatto = salta(box, n === 5);
+  await pausa(8);
+  // 3) dopo 0,8 s: coriandoli, verso scritto (1 s), pallino giallo
+  const quanti = [16, 20, 28, 36, 48][n - 1];
+  coriandoli(quanti, box); coriandoli(Math.floor(quanti / 2), box); scuoti();
+  anima(10, t => { const d = box.querySelector(".dis"); if (d && !box.querySelector("svg.dino")) d.style.transform = `rotate(${360 * EASE.e(t / 10)}deg)`; });
+  if (nomeDino) { parla(DINO[nomeDino].verso); scrittaPer(DINO[nomeDino].verso, 10); }
+  if (n >= 4) anima(8, t => { $("scritta").style.transform = `scale(${kf([[0,1],[2,1.1,"e"],[4,1,"e"],[6,1.1,"e"],[8,1,"e"]], t)})`; }).then(() => { $("scritta").style.transform = ""; });
+  const p = $("pallino" + q); p.setAttribute("fill", "#F6D55C");
+  await anima(4, t => p.setAttribute("r", kf([[0,18],[2,24,"e"],[4,18,"e"]], t)));
+  if (n >= 2) await onda(q + 1, n === 5 ? 2 : 1);
+  await fatto;
+  await pausa(2);
+  $("sfondo-festa").innerHTML = "";
+  domanda++;
+  if (domanda < L.domande.length) mostraDomanda(); else fineLivello();
+}
+async function onda(quanti, volte) {
+  for (let v = 0; v < volte; v++)
+    await anima(4 + quanti, d => {
+      for (let j = 0; j < quanti; j++) {
+        const t = d - j;
+        $("pallino" + j).setAttribute("cy", 80 - (t <= 0 || t >= 4 ? 0 : (t < 2 ? 8 * EASE.e(t / 2) : 8 * (1 - EASE.e((t - 2) / 2)))));
+      }
+    });
+}
+
+/* ==================================================================
+   9. FINE LIVELLO: frase, scenetta, nome della legge (48 px, solo scritto), lezioncina (64 px)
+   ================================================================== */
+function fila(items, S, y, gap) {
+  const x0 = 960 - (items.length * S + (items.length - 1) * gap) / 2;
+  return items.map((it, j) => {
+    const b = pezzo(it, S); b.style.left = (x0 + j * (S + gap)) + "px"; b.style.top = y + "px"; b.classList.add("blocco");
+    $("area").appendChild(b); return b;
+  });
+}
+function apriUovo(b, uscita) {
+  const k = slug(uscita.dinosauretto);
+  const d = pezzo({tipo: "dinosauretto", nome: uscita.dinosauretto, grandezza: uscita.grandezza}, b.offsetWidth);
+  d.style.left = b.style.left; d.style.top = b.style.top; d.classList.add("blocco");
+  b.replaceWith(d); return d;
+}
+async function versoDi(chi, versi) {
+  const v = (versi || []).find(x => x.chi === chi);
+  return v ? v.verso : (DINO[slug(chi)] || {}).verso;
+}
+async function fineLivello() {
+  pulisci();
+  const L = LIVELLI[livello], sc = L.scena || {};
+  salva(livello + 1 < LIVELLI.length ? livello + 1 : "fine");
+  if (L.numero === 12) $("domanda").className = "scritta s64";     // frase del livello 12 a 64 px
+  scrivi($("domanda"), L.frase_a_voce); parla(L.frase_a_voce);
+  $("scritta").style.top = "262px";
+  await pausa(5);
+  const versi = sc.versi || [], uscite = sc.uscite || [];
+  if (sc.file) {                                         // livello 12: due file da quattro, prima dietro poi davanti
+    const S = 230;
+    const nd = nido(330, 600, 1260, 300); $("area").appendChild(nd);
+    const fe = pezzo({tipo: "contorno", nome: "felce"}, 230); fe.style.left = "1600px"; fe.style.top = "600px"; fe.classList.add("blocco"); $("area").appendChild(fe);
+    const dietro = fila(sc.file.dietro.map(u => ({tipo: "uovo", disegno: u})), S, 370, 40);
+    const davanti = fila(sc.file.davanti.map(u => ({tipo: "uovo", disegno: u})), S, 600, 40);
+    const tutte = dietro.concat(davanti), nomi = sc.file.dietro.concat(sc.file.davanti);
+    for (let j = 0; j < tutte.length; j++) {
+      const u = uscite.find(x => x.uovo === nomi[j]);
+      const d = apriUovo(tutte[j], u);
+      salta(d);
+      const v = await versoDi(u.dinosauretto, versi); parla(v);
+      await scrittaPer(v, 8);                            // circa 1 s per verso (Valerio)
+    }
+  } else if (uscite.length) {
+    const lista = [];
+    uscite.forEach(u => { const quante = u.quanti ? 3 : 1; for (let q = 0; q < quante; q++) lista.push(u); });
+    const uova = fila(lista.map(u => ({tipo: "uovo", disegno: u.uovo, grandezza: u.grandezza})), 270, 380, 60);
+    const altri = versi.filter(v => !DINO[slug(v.chi)]);  // per esempio «uova in fila»
+    for (const v of altri) { parla(v.verso); await Promise.all([scrittaPer(v.verso, 8)].concat(uova.map(dondola))); }
+    if (uscite[0].quanti) {                               // tutte insieme
+      const d = uova.map((b, j) => apriUovo(b, lista[j]));
+      const v = await versoDi(lista[0].dinosauretto, versi); parla(v);
+      await Promise.all(d.map(x => salta(x)).concat([scrittaPer(v, 10)]));
+    } else {
+      for (let j = 0; j < uova.length; j++) {
+        const d = apriUovo(uova[j], lista[j]);
+        const v = await versoDi(lista[j].dinosauretto, versi); parla(v);
+        await Promise.all([salta(d), scrittaPer(v, 10)]);
+      }
+    }
+  } else if (versi.length) {                              // un dinosauretto fa il suo verso
+    for (const v of versi) {
+      const d = fila([{tipo: "dinosauretto", nome: v.chi}], 270, 380, 0)[0];
+      parla(v.verso);
+      await Promise.all([salta(d), scrittaPer(v.verso, 10)]);
+      d.remove();
+    }
+  } else {                                                // nessun verso: le uova della prima domanda dondolano una a una
+    const D = L.domande[0];
+    const items = (D.fila || []).map(x => x.tipo === "vuoto" ? D.scelte[indice(D.giusta)] : x);
+    const uova = fila(items, 200, 400, 30);
+    for (const u of uova) await dondola(u);
+  }
+  await pausa(3);
+  $("area").innerHTML = "";
+  const lz = L.lezioncina || {}, fr = lz.frasi_a_voce_e_scritte || [];
+  scrivi($("legge"), lz.nome_legge_solo_scritto || "");
+  scrivi($("lezione1"), fr[0] || ""); parla(fr[0] || "");
+  if (fr[1]) { await pausa(10); scrivi($("lezione2"), fr[1]); parla(fr[1]); }
+  await pausa(5);
+  $("avanti").classList.remove("nascosto");
+}
+function avanti() {
+  if (inPausa) return;
+  $("avanti").classList.add("nascosto");
+  if (livello + 1 < LIVELLI.length) avviaLivello(livello + 1); else fineAttivita();
+}
+
+/* ==================================================================
+   10. FINE DELL'ATTIVITÀ: consegna di Einstein col video, badge, casa
+   ================================================================== */
+function fineAttivita() {
+  pulisci(); salva("fine");
+  /* l'attività è finita: il menu (ej.js) lo sa da questa chiave e manda la consegna di Einstein col video e la casetta */
+  try { localStorage.setItem("uova-finita", "1"); } catch (e) {}
+  disegnaPercorso(5);
+  $("fine").classList.remove("nascosto");
+  mostraBadge(BADGE_NOME, SVG_BADGE_SCORTA);
+  /* il disegno vero del badge sta nel menu: se c'è, lo chiede lui */
+  if (!PROVA && !FOTO && window.EJ) {
+    const s = document.createElement("script"); s.src = "/giochi-junior/badge.js";
+    s.onload = () => { const b = (window.BADGE || []).find(x => x[0] === "uova"); if (b && window.PREMIAZIONE) window.PREMIAZIONE(b, "/giochi-junior/"); };
+    document.head.appendChild(s);
+  }
+}
+/* disegna il badge e il suo nome sulla schermata finale */
+function mostraBadge(nome, svg) { $("badge").innerHTML = svg; $("badge-nome").textContent = nome; }
+/* la consegna disegnata dal gioco: la chiama ej.js (e dopo, da solo, parte il video di Einstein) */
+window.PREMIAZIONE = (b) => { mostraBadge(b[1], b[2]); return true; };
+
+/* ==================================================================
+   11. TASTI E SCALA (1920 x 1080, si rimpicciolisce per 1024 x 768)
+   ================================================================== */
+function vaiHome() { if (!PROVA && !FOTO) location.href = HOME_URL; }
+function stop() { inPausa = !inPausa; $("pausa").classList.toggle("nascosto", !inPausa);
+  if (musica) { if (inPausa) musica.pause(); else musica.play().catch(() => {}); }
+  if (voceInCorso && !voceInCorso.ended) { if (inPausa) voceInCorso.pause(); else voceInCorso.play().catch(() => {}); } }
+function scala() {
+  const W = window.innerWidth, H = window.innerHeight, s = Math.min(W / 1920, H / 1080);
+  const p = $("palco");
+  p.style.transform = `scale(${s})`;
+  p.style.left = ((W - 1920 * s) / 2) + "px"; p.style.top = ((H - 1080 * s) / 2) + "px";
+}
+window.addEventListener("resize", scala);
+$("stop").addEventListener("click", stop);
+$("riprendi").addEventListener("click", stop);
+$("casa").innerHTML = CASA_SVG; $("casa-fine").innerHTML = CASA_SVG;
+$("casa").addEventListener("click", vaiHome); $("casa-fine").addEventListener("click", vaiHome);
+$("avanti").addEventListener("click", avanti);
+/* i ritagli (clipPath) dei disegni delle uova stanno una volta sola, sempre disponibili */
+(function () {
+  const defs = $("difs").querySelector("defs"); let s = "";
+  for (const k in DISEGNI) { const m = DISEGNI[k].match(/<clipPath[\s\S]*?<\/clipPath>/g); if (m) s += m.join(""); }
+  defs.innerHTML = s;
+})();
+
+function avvia() {
+  scala(); caricaVoci();
+  const v = livelloSalvato();
+  if (v === "fine") fineAttivita(); else avviaLivello(v);
+}
+
+/* ==================================================================
+   12. PROVA AUTOMATICA (?prova=1) e FOTO (?foto=...)
+   ================================================================== */
+const ERRORI = [];
+window.addEventListener("error", e => ERRORI.push("errore JS: " + e.message));
+window.addEventListener("unhandledrejection", e => ERRORI.push("errore JS (promessa): " + (e.reason && e.reason.message || e.reason)));
+function contaParole(t) {
+  return t.replace(/[«»!?.,:;…]/g, " ").split(/\s+/).filter(Boolean).reduce((n, w) => n + (w.includes("'") ? 2 : 1), 0);
+}
+function visibile(el) {
+  let a = el;
+  while (a && a !== document.body) {
+    const cs = getComputedStyle(a);
+    if (a.classList && a.classList.contains("nascosto")) return false;
+    if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) < 0.01) return false;
+    a = a.parentElement;
+  }
+  return true;
+}
+function controllaScritte(momento, esiti) {
+  const pal = $("palco").getBoundingClientRect();
+  const scritte = Array.from(document.querySelectorAll(".scritta")).filter(el => el.textContent.trim() && visibile(el));
+  const rettangolo = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+  const tocca = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+  const R = scritte.map(el => ({el, r: rettangolo(el), box: el.getBoundingClientRect()}));
+  let problemi = 0;
+  for (const a of R) {
+    if (a.r.left < pal.left - 0.5 || a.r.right > pal.right + 0.5 || a.r.top < pal.top - 0.5 || a.r.bottom > pal.bottom + 0.5) {
+      esiti.push(`ERRORE ${momento}: «${a.el.textContent}» esce dallo schermo`); problemi++; }
+    if (a.r.width > a.box.width + 1 && !a.el.style.transform) {
+      esiti.push(`ERRORE ${momento}: «${a.el.textContent}» più larga del suo posto (${Math.round(a.r.width)} > ${Math.round(a.box.width)})`); problemi++; }
+    if (contaParole(a.el.textContent) > 8) { esiti.push(`ERRORE ${momento}: «${a.el.textContent}» ha più di 8 parole`); problemi++; }
+  }
+  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++)
+    if (tocca(R[i].r, R[j].r)) { esiti.push(`ERRORE ${momento}: «${R[i].el.textContent}» si sovrappone a «${R[j].el.textContent}»`); problemi++; }
+  const blocchi = Array.from(document.querySelectorAll(".blocco, .tasto, #stop")).filter(visibile);
+  for (const a of R) for (const b of blocchi) {
+    if (b.contains(a.el)) continue;
+    if (tocca(a.r, b.getBoundingClientRect())) { esiti.push(`ERRORE ${momento}: «${a.el.textContent}» copre un disegno o un bottone`); problemi++; }
+  }
+  esiti.push(`ok ${momento}: ${R.length} scritte, ` + (problemi ? `${problemi} problemi` : "nessuna sovrapposizione"));
+  return problemi;
+}
+const finoA = (cond, max) => new Promise((ok, no) => {
+  const t0 = tempo;
+  const giro = () => { if (cond()) ok(); else if (tempo - t0 > (max || 60000)) no(new Error("tempo scaduto")); else setTimeout(giro, 5); };
+  giro();
+});
+const dopo = decimi => { const t0 = tempo; return finoA(() => tempo - t0 >= decimi * 100); };
+function rossiNonPermessi() {
+  let n = 0;
+  document.querySelectorAll("#palco *").forEach(el => {
+    if (el.closest("#stop") || el.closest("#badge")) return;
+    const cs = getComputedStyle(el);
+    for (const v of [cs.color, cs.backgroundColor, cs.fill, cs.stroke]) {
+      const m = /rgba?\((\d+), (\d+), (\d+)/.exec(v || "");
+      if (m && +m[1] > 180 && +m[2] < 80 && +m[3] < 90) n++;
+    }
+  });
+  return n;
+}
+async function prova() {
+  const esiti = [];
+  esiti.push(`Prova automatica a ${window.innerWidth}x${window.innerHeight}; livelli presenti: ${LIVELLI.length}`);
+  let rossi = 0;
+  try {
+    try { localStorage.removeItem(CHIAVE); } catch (e) {}
+    avviaLivello(0);
+    for (let l = 0; l < LIVELLI.length; l++) {
+      const L = LIVELLI[l];
+      if (livelloSalvato() !== l) esiti.push(`ERRORE L${l + 1}: livello salvato ${livelloSalvato()} invece di ${l}`);
+      for (let q = 0; q < L.domande.length; q++) {
+        const D = L.domande[q], g = indice(D.giusta);
+        await finoA(() => !occupato && domanda === q && livello === l);
+        controllaScritte(`L${l + 1} D${q + 1} domanda`, esiti);
+        if (q === 0) rossi += rossiNonPermessi();
+        const sbagliata = [0, 1, 2].find(i => i !== g);
+        scegli(sbagliata);
+        await dopo(9);
+        controllaScritte(`L${l + 1} D${q + 1} SPLOP`, esiti);
+        if ($("pallino" + q).getAttribute("fill") !== "#FFFFFF") esiti.push(`ERRORE L${l + 1} D${q + 1}: pallino cambiato dopo una risposta non giusta`);
+        await finoA(() => !occupato);
+        if (domanda !== q) esiti.push(`ERRORE L${l + 1} D${q + 1}: dopo lo SPLOP la domanda è cambiata`);
+        scegli(g);
+        await dopo(14);
+        controllaScritte(`L${l + 1} D${q + 1} festa`, esiti);
+        await finoA(() => domanda > q || !$("avanti").classList.contains("nascosto"), 120000);
+        if ($("pallino" + q).getAttribute("fill") !== "#F6D55C") esiti.push(`ERRORE L${l + 1} D${q + 1}: il pallino non è giallo`);
+      }
+      esiti.push(`ok L${l + 1}: ${L.domande.length} domande giocate (prima non giusta, poi giusta)`);
+      await dopo(12);
+      controllaScritte(`L${l + 1} scenetta`, esiti);
+      await finoA(() => !$("avanti").classList.contains("nascosto"), 300000);
+      controllaScritte(`L${l + 1} fine livello`, esiti);
+      const atteso = l + 1 < LIVELLI.length ? l + 1 : "fine";
+      if (livelloSalvato() !== atteso) esiti.push(`ERRORE L${l + 1}: salvato ${livelloSalvato()} invece di ${atteso}`);
+      avanti();
+    }
+    await finoA(() => !$("fine").classList.contains("nascosto"));
+    controllaScritte("fine attività", esiti);
+    esiti.push(`ok fine attività: chiave finita «${localStorage.getItem("uova-finita")}», badge «${$("badge-nome").textContent}», casa visibile: ${visibile($("casa-fine"))}`);
+    salva(3); esiti.push(livelloSalvato() === Math.min(3, LIVELLI.length - 1) ? "ok salvataggio: con 3 salvato si riparte dal livello 4" : "ERRORE salvataggio");
+    stop(); const tp = tempo; await new Promise(r => setTimeout(r, 200)); const fermo = tempo === tp; stop();
+    esiti.push(fermo ? "ok STOP: il tempo si ferma e riparte" : "ERRORE STOP: il tempo non si ferma");
+    rossi += rossiNonPermessi();
+    esiti.push(rossi ? `ERRORE: ${rossi} colori rossi oltre allo STOP` : "ok colori: l'unico rosso è il tasto STOP");
+  } catch (e) { ERRORI.push("prova interrotta: " + e.message); }
+  for (const k in RIDOTTE) esiti.push(`nota: «${k}» non sta a grandezza piena con questo carattere: ${RIDOTTE[k]}`);
+  esiti.push(...ERRORI);
+  const n = esiti.filter(e => e.startsWith("ERRORE")).length + ERRORI.length;
+  esiti.push(n ? `ESITO: ${n} problemi` : "ESITO: nessun errore");
+  $("esito-prova").textContent = esiti.join("\n");
+  document.title = n ? "PROVA KO" : "PROVA OK";
+  try { localStorage.removeItem(CHIAVE); } catch (e) {}
+}
+async function foto(tipo) {
+  try { localStorage.removeItem(CHIAVE); } catch (e) {}
+  const lv = Number(P.get("liv") || 1) - 1, dq = Number(P.get("dom") || 1) - 1;
+  const ferma = async d => { await dopo(d); congelato = true; };
+  if (tipo === "domanda") { avviaLivello(lv); domanda = dq; mostraDomanda(); await ferma(3); }
+  else if (tipo === "festa") { avviaLivello(lv); domanda = dq; mostraDomanda(); diFila = 4; await dopo(1); scegli(indice(LIVELLI[lv].domande[dq].giusta)); await ferma(Number(P.get("t") || 13)); }
+  else if (tipo === "splop") { avviaLivello(lv); domanda = dq; mostraDomanda(); await dopo(1); scegli(indice(LIVELLI[lv].domande[dq].giusta) === 0 ? 1 : 0); await ferma(Number(P.get("t") || 10)); }
+  else if (tipo === "finelivello") { livello = lv; disegnaPercorso(5); fineLivello(); await finoA(() => !$("avanti").classList.contains("nascosto"), 400000); congelato = true; }
+  else if (tipo === "scenetta") { livello = lv; disegnaPercorso(5); fineLivello(); await ferma(Number(P.get("t") || 40)); }
+  else if (tipo === "fine") { fineAttivita(); congelato = true; }
+  document.title = "FOTO PRONTA";
+}
+
+/* sfondo del gioco: carta beige piatta, senza disegni (per il controllo degli sfondi) */
+window.__sfondo = () => { const c = document.createElement("canvas"); c.width = 1280; c.height = 720; const x = c.getContext("2d"); x.fillStyle = "#F3EAD7"; x.fillRect(0, 0, 1280, 720); return [c.toDataURL("image/png")]; };
+
+tick(0);
+if (PROVA) { scala(); prova(); }
+else if (FOTO) { scala(); foto(FOTO); }
+else avvia();
+</script>
+</body>
+</html>
