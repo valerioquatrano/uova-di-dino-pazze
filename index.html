@@ -195,21 +195,30 @@ const CHIAVE = "uova-di-dino-pazze:livello";
 /* Voci registrate con ElevenLabs (voci/indice.json: frase -> file). Una alla volta: se ne sta parlando una, la nuova aspetta (al massimo una in coda). */
 let VOCI = {}, voceInCorso = null, vociInCoda = [];
 function caricaVoci() { if (!PROVA && !FOTO) fetch("voci/indice.json").then(r => r.json()).then(d => { VOCI = d; }).catch(() => {}); }
-let MUTO = false;   // tasto altoparlante: spegne voce, musica, suoni e video (Valerio 18/12/2026: «non è possibile che non posso zittire la voce»)
+let MUTO = false, IN_VIDEO = false, suoniAttivi = [];   // IN_VIDEO: mentre gira un video tutto il resto tace (Valerio 18/12/2026: «non devono sommarsi le voci, la priorità è sul video»)
+   // tasto altoparlante: spegne voce, musica, suoni e video (Valerio 18/12/2026: «non è possibile che non posso zittire la voce»)
 function parla(testo) {
-  const f = VOCI[testo]; if (!f || MUTO) return;
+  const f = VOCI[testo]; if (!f || MUTO || IN_VIDEO) return;
   if (voceInCorso && !voceInCorso.ended) { vociInCoda = [f]; return; }
   suonaVoce(f);
 }
 let musica = null;
-function avviaMusica() { if (PROVA || FOTO || MUTO || musica) return; musica = new Audio("voci/musica-gioco.mp3"); musica.loop = true; musica.volume = 0.12; musica.play().catch(() => { musica = null; }); }
-function suono(f) { if (PROVA || FOTO || MUTO) return; const a = new Audio("voci/" + f); a.play().catch(() => {}); }
+function avviaMusica() { if (PROVA || FOTO || MUTO || IN_VIDEO || musica) return; musica = new Audio("voci/musica-gioco.mp3"); musica.loop = true; musica.volume = 0.12; musica.play().catch(() => { musica = null; }); }
+function suono(f) { if (PROVA || FOTO || MUTO || IN_VIDEO) return; const a = new Audio("voci/" + f); suoniAttivi.push(a); a.onended = () => { suoniAttivi = suoniAttivi.filter(x => x !== a); }; a.play().catch(() => {}); }
 function suonaVoce(f) {
-  if (MUTO) return;
+  if (MUTO || IN_VIDEO) return;
   const a = new Audio("voci/" + f); voceInCorso = a;
   a.onended = () => { if (vociInCoda.length) suonaVoce(vociInCoda.shift()); };
-  a.play().catch(() => {});
+  a.play().catch(() => { voceBloccata = a; });          // il browser non fa partire l'audio prima del primo tocco: riparte al primo tocco
 }
+/* audio bloccato dal browser finché il bambino non tocca lo schermo (succede quando si riapre il gioco a metà): al primo tocco parte musica e voce */
+let voceBloccata = null;
+document.addEventListener("pointerdown", () => {
+  if (MUTO || PROVA || FOTO || IN_VIDEO) return;
+  if (!musica) avviaMusica(); else if (musica.paused && !inPausa) musica.play().catch(() => {});
+  if (voceBloccata && !voceBloccata.ended && voceBloccata === voceInCorso) voceBloccata.play().catch(() => {});
+  voceBloccata = null;
+}, true);
 
 /* dinosauretti: chiave del disegno, uovo da cui esce, colore del guscio (EIN-3597) */
 const slug = s => String(s).toLowerCase().replace(/\s+/g, "-");
@@ -533,7 +542,10 @@ const indice = lettera => "ABC".indexOf(lettera);
 const POSTI = {"a sinistra": 0, "in mezzo": 1, "a destra": 2};
 
 let videoVisto = false, videoPatternVisto = false;
+function zittisciTutto() { vociInCoda = []; voceBloccata = null; if (voceInCorso) { voceInCorso.pause(); voceInCorso = null; } suoniAttivi.forEach(a => a.pause()); suoniAttivi = []; if (musica) musica.pause(); }
 function mostraVideoComparatori(poi, file) {
+  IN_VIDEO = true; zittisciTutto();
+  const finito = () => { IN_VIDEO = false; if (!MUTO && musica && !inPausa) musica.play().catch(() => {}); poi(); };
   const v = document.createElement("div");
   v.id = "videoc"; v.style.cssText = "position:absolute;left:0;top:0;width:1920px;height:1080px;background:#F3EAD7;z-index:20";
   v.innerHTML = '<video src="video/'+(file||"comparatori.mp4")+'" playsinline controls autoplay style="position:absolute;left:320px;top:110px;width:1280px;height:720px;background:#000;border:6px solid #3B3550;border-radius:24px"></video>' +
@@ -541,9 +553,9 @@ function mostraVideoComparatori(poi, file) {
     '<svg id="freccia-continua" class="nascosto" viewBox="0 0 80 70"><path d="M40 6V50M18 30L40 54L62 30" fill="none" stroke="#CC1BA8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   $("palco").appendChild(v);
   v.querySelector("video").muted = MUTO;
-  v.querySelector("video").addEventListener("error", () => { v.remove(); poi(); });
+  v.querySelector("video").addEventListener("error", () => { v.remove(); finito(); });
   v.querySelector("video").addEventListener("ended", () => { $("freccia-continua").classList.remove("nascosto"); $("continua").classList.add("forte"); });
-  $("continua").addEventListener("click", () => { v.remove(); poi(); });
+  $("continua").addEventListener("click", () => { v.remove(); finito(); });
 }
 /* quanto manca alla fine (Valerio 18/12/2026): un quadratino per livello, quelli fatti gialli, quello di adesso più alto, e «7 / 24» */
 function aggiornaTappe(fatti, ora) {
@@ -1053,7 +1065,7 @@ function cambiaAudio() {
   MUTO = !MUTO; $("audio").innerHTML = ALTOP(MUTO); $("audio").setAttribute("aria-label", MUTO ? "Riaccendi la voce e i suoni" : "Spegni la voce e i suoni");
   document.querySelectorAll("video").forEach(v => { v.muted = MUTO; });
   if (MUTO) { vociInCoda = []; if (voceInCorso) voceInCorso.pause(); if (musica) musica.pause(); }
-  else if (!inPausa) { if (musica) musica.play().catch(() => {}); else avviaMusica(); }
+  else if (!inPausa && !IN_VIDEO) { if (musica) musica.play().catch(() => {}); else avviaMusica(); }
 }
 $("audio").innerHTML = ALTOP(false); $("audio").addEventListener("click", cambiaAudio);
 function stop() { inPausa = !inPausa; $("pausa").classList.toggle("nascosto", !inPausa);
