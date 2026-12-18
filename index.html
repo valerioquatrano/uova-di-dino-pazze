@@ -508,7 +508,10 @@ function scegliFrase(gruppo, tipo) {
 function salva(v) { try { localStorage.setItem(CHIAVE, String(v)); } catch (e) {} }
 function livelloSalvato() {
   let v = null; try { v = localStorage.getItem(CHIAVE); } catch (e) {}
-  if (v === "fine") return "fine";
+  if (v === "fine") {                                   // chi aveva finito i 12 livelli di prima riparte dal primo livello nuovo (13)
+    let n = 12; try { n = parseInt(localStorage.getItem("uova-n"), 10) || 12; } catch (e) {}
+    return n < LIVELLI.length ? n : "fine";
+  }
   const n = parseInt(v, 10);
   return (n >= 0 && n < LIVELLI.length) ? n : 0;
 }
@@ -796,7 +799,7 @@ async function festa(L, D, i) {
   await fatto;
   await pausa(2);
   $("sfondo-festa").innerHTML = "";
-  if (domanda + 1 < L.domande.length && !PROVA) await intruso();
+  if (domanda === 2 && L.numero % 2 === 0 && !PROVA) await intruso();   // pochi: uno ogni due livelli, alla terza risposta giusta (Valerio 18/12/2026: «ne hai messi troppi… riduci la frequenza»)
   domanda++;
   if (domanda < L.domande.length) mostraDomanda(); else fineLivello();
 }
@@ -887,7 +890,8 @@ const INTRUSI = [
 ];
 let ultimoIntruso = -1;
 async function intruso() {
-  let k; do { k = Math.floor(caso() * INTRUSI.length); } while (k === ultimoIntruso);
+  const POCHI = [0, 1, 2];                              // solo tre personaggi: scivolone, puzza, zuffa
+  let k; do { k = POCHI[Math.floor(caso() * POCHI.length)]; } while (k === ultimoIntruso);
   ultimoIntruso = k;
   try { await INTRUSI[k](); } catch (e) { ERRORI.push("intruso: " + e.message); }
 }
@@ -995,7 +999,7 @@ function avanti() {
 function fineAttivita() {
   pulisci(); salva("fine");
   /* l'attività è finita: il menu (ej.js) lo sa da questa chiave e manda la consegna di Einstein col video e la casetta */
-  try { localStorage.setItem("uova-finita", "1"); } catch (e) {}
+  try { localStorage.setItem("uova-finita", "1"); localStorage.setItem("uova-n", String(LIVELLI.length)); } catch (e) {}
   disegnaPercorso(5);
   $("fine").classList.remove("nascosto");
   mostraBadge(BADGE_NOME, SVG_BADGE_SCORTA);
