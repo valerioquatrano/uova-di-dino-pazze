@@ -762,7 +762,7 @@ async function festa(L, D, i) {
   if (L.tipo === "sequenza") {
     it = D.scelte[i]; nomeDino = dinoDi(it); S = filaInfo.S;
     scelto.style.visibility = "hidden"; filaInfo.posto.el.style.visibility = "hidden";
-    box = pezzo(nomeDino ? Object.assign({}, it, {tipo: "dinosauretto", nome: DINO[nomeDino].nome, numero: undefined}) : it, S);
+    box = pezzo(it, S);                                 // al posto del «?» va proprio il pezzo scelto, identico a quello in basso (Valerio 18/12/2026: «non corrispondono con la sequenza»)
     box.style.left = filaInfo.posto.x + "px"; box.style.top = filaInfo.y0 + "px";
   } else if (D.comparatore) {
     nomeDino = DINO_NEI_NIDI[0]; S = 240;
