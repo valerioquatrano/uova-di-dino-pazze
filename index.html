@@ -39,12 +39,19 @@ html,body{margin:0;height:100%;background:var(--carta);overflow:hidden;
 .posto .scritta{left:0;right:0;top:50%;margin-top:-48px}
 .coriandolo{position:absolute;border-radius:50%;border:2px solid var(--cont);pointer-events:none}
 .schizzo{position:absolute;border-radius:50%;border:2px solid var(--cont);pointer-events:none}
+#tappe{position:absolute;left:150px;top:30px;height:60px;width:640px}
+#tappe span{position:absolute;top:8px;width:16px;height:44px;border:3px solid var(--cont);border-radius:6px;background:#FFF6D9}
+#tappe span.fatto{background:#F6D55C}
+#tappe span.ora{top:0;height:60px;border-width:5px;background:#FFF6D9}
+#tappe p{position:absolute;left:495px;top:0;width:145px;height:60px;margin:0;font:700 38px/60px "Atkinson Hyperlegible Next",Arial,sans-serif;color:var(--cont);text-align:left}
 #alta{position:absolute;left:0;top:0;width:1920px;height:130px}
 #casa{left:30px;top:18px;width:100px;height:96px}
 #percorso{position:absolute;left:800px;top:40px;width:320px;height:80px;overflow:visible}
 #stop{position:absolute;left:1756px;top:18px;width:140px;height:96px;border:4px solid var(--cont);border-radius:24px;background:#D7263D;
   cursor:pointer;padding:0;z-index:30}
 #stop .scritta{position:static;display:block;color:#FFFFFF;font-size:44px;line-height:88px;height:88px}
+#audio{position:absolute;left:1620px;top:18px;width:120px;height:96px;border:4px solid var(--cont);border-radius:24px;background:#F3EAD7;cursor:pointer;padding:0;z-index:30}
+#audio svg{display:block;margin:auto}
 #pausa{position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(243,234,215,.94);z-index:20}
 #riprendi{left:860px;top:440px;width:200px;height:200px}
 #avanti{left:1720px;top:900px;width:160px;height:160px}
@@ -91,6 +98,7 @@ html,body{margin:0;height:100%;background:var(--carta);overflow:hidden;
   <div id="festa"></div>
   <div id="alta">
     <div id="casa" class="tasto luce" role="button" aria-label="Torna alla home"></div>
+    <div id="tappe"></div>
     <svg id="percorso" viewBox="800 40 320 80"></svg>
   </div>
   <div id="pausa" class="nascosto">
@@ -98,6 +106,7 @@ html,body{margin:0;height:100%;background:var(--carta);overflow:hidden;
       <svg viewBox="0 0 100 100" width="192" height="192"><polygon points="36,24 76,50 36,76" fill="#8CCB7E" stroke="#3B3550" stroke-width="4" stroke-linejoin="round"/></svg>
     </div>
   </div>
+  <button id="audio" aria-label="Spegni la voce e i suoni"></button>
   <button id="stop" aria-label="Stop"><span class="scritta">STOP</span></button>
 </div>
 <pre id="esito-prova" style="display:none"></pre>
@@ -186,15 +195,17 @@ const CHIAVE = "uova-di-dino-pazze:livello";
 /* Voci registrate con ElevenLabs (voci/indice.json: frase -> file). Una alla volta: se ne sta parlando una, la nuova aspetta (al massimo una in coda). */
 let VOCI = {}, voceInCorso = null, vociInCoda = [];
 function caricaVoci() { if (!PROVA && !FOTO) fetch("voci/indice.json").then(r => r.json()).then(d => { VOCI = d; }).catch(() => {}); }
+let MUTO = false;   // tasto altoparlante: spegne voce, musica, suoni e video (Valerio 18/12/2026: «non è possibile che non posso zittire la voce»)
 function parla(testo) {
-  const f = VOCI[testo]; if (!f) return;
+  const f = VOCI[testo]; if (!f || MUTO) return;
   if (voceInCorso && !voceInCorso.ended) { vociInCoda = [f]; return; }
   suonaVoce(f);
 }
 let musica = null;
-function avviaMusica() { if (PROVA || FOTO || musica) return; musica = new Audio("voci/musica-gioco.mp3"); musica.loop = true; musica.volume = 0.12; musica.play().catch(() => { musica = null; }); }
-function suono(f) { if (PROVA || FOTO) return; const a = new Audio("voci/" + f); a.play().catch(() => {}); }
+function avviaMusica() { if (PROVA || FOTO || MUTO || musica) return; musica = new Audio("voci/musica-gioco.mp3"); musica.loop = true; musica.volume = 0.12; musica.play().catch(() => { musica = null; }); }
+function suono(f) { if (PROVA || FOTO || MUTO) return; const a = new Audio("voci/" + f); a.play().catch(() => {}); }
 function suonaVoce(f) {
+  if (MUTO) return;
   const a = new Audio("voci/" + f); voceInCorso = a;
   a.onended = () => { if (vociInCoda.length) suonaVoce(vociInCoda.shift()); };
   a.play().catch(() => {});
@@ -529,13 +540,22 @@ function mostraVideoComparatori(poi, file) {
     '<div id="continua" class="tasto luce" role="button" aria-label="Continua" style="left:880px;top:910px;width:150px;height:150px"><svg viewBox="0 0 100 100" width="142" height="142"><polygon points="36,24 76,50 36,76" fill="#8CCB7E" stroke="#3B3550" stroke-width="4" stroke-linejoin="round"/></svg></div>' +
     '<svg id="freccia-continua" class="nascosto" viewBox="0 0 80 70"><path d="M40 6V50M18 30L40 54L62 30" fill="none" stroke="#CC1BA8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   $("palco").appendChild(v);
+  v.querySelector("video").muted = MUTO;
+  v.querySelector("video").addEventListener("error", () => { v.remove(); poi(); });
   v.querySelector("video").addEventListener("ended", () => { $("freccia-continua").classList.remove("nascosto"); $("continua").classList.add("forte"); });
   $("continua").addEventListener("click", () => { v.remove(); poi(); });
+}
+/* quanto manca alla fine (Valerio 18/12/2026): un quadratino per livello, quelli fatti gialli, quello di adesso più alto, e «7 / 24» */
+function aggiornaTappe(fatti, ora) {
+  const n = LIVELLI.length; let h = "";
+  for (let k = 0; k < n; k++) h += `<span class="${k < fatti ? "fatto" : ""} ${k === ora ? "ora" : ""}" style="left:${k * 20}px"></span>`;
+  $("tappe").innerHTML = h + `<p class="scritta">${Math.min(n, (ora === null ? fatti : ora + 1))} / ${n}</p>`;
 }
 function avviaLivello(i) {
   if (i === 0 && !videoPatternVisto && !PROVA && !FOTO && !navigator.webdriver) { videoPatternVisto = true; return mostraVideoComparatori(() => avviaLivello(0), "pattern.mp4"); }
   if (i === LIVELLI.findIndex(L => L.tipo === "confronto") && !videoVisto && !PROVA && !FOTO) { videoVisto = true; return mostraVideoComparatori(() => avviaLivello(i)); }   // il video dei comparatori parte davanti al primo livello dei confronti
   livello = i; domanda = 0; diFila = 0;
+  aggiornaTappe(i, i);
   salva(i);
   disegnaPercorso(0);
   mostraDomanda();
@@ -931,6 +951,7 @@ async function fineLivello() {
   pulisci();
   const L = LIVELLI[livello], sc = L.scena || {};
   salva(livello + 1 < LIVELLI.length ? livello + 1 : "fine");
+  aggiornaTappe(livello + 1, null);
   if (L.frase_grande) $("domanda").className = "scritta s64";     // frase del livello 12 a 64 px
   scrivi($("domanda"), L.frase_a_voce); parla(L.frase_a_voce);
   $("scritta").style.top = "262px";
@@ -995,7 +1016,9 @@ function avanti() {
   $("freccia-avanti").classList.add("nascosto");
   if (inPausa) return;
   $("avanti").classList.add("nascosto");
-  if (livello + 1 < LIVELLI.length) avviaLivello(livello + 1); else fineAttivita();
+  const dopo = () => livello + 1 < LIVELLI.length ? avviaLivello(livello + 1) : fineAttivita();
+  const n = livello + 1;                                   // ogni 2 livelli superati un video che approfondisce i pattern (Valerio 18/12/2026)
+  if (n % 2 === 0 && !PROVA && !FOTO && !navigator.webdriver) mostraVideoComparatori(dopo, "approfondimento-" + (n / 2) + ".mp4"); else dopo();
 }
 
 /* ==================================================================
@@ -1024,9 +1047,17 @@ window.PREMIAZIONE = (b) => { mostraBadge(b[1], b[2]); return true; };
    11. TASTI E SCALA (1920 x 1080, si rimpicciolisce per 1024 x 768)
    ================================================================== */
 function vaiHome() { if (!PROVA && !FOTO) location.href = HOME_URL; }
+const ALTOP = m => '<svg viewBox="0 0 100 80" width="92" height="74"><path d="M12 30H28L50 12V68L28 50H12Z" fill="#3B3550" stroke="#3B3550" stroke-width="4" stroke-linejoin="round"/>' + (m ? '<path d="M64 30L90 56M90 30L64 56" stroke="#CC1BA8" stroke-width="9" stroke-linecap="round"/>' : '<path d="M64 28Q74 40 64 52M74 18Q92 40 74 62" fill="none" stroke="#3B3550" stroke-width="7" stroke-linecap="round"/>') + '</svg>';
+function cambiaAudio() {
+  MUTO = !MUTO; $("audio").innerHTML = ALTOP(MUTO); $("audio").setAttribute("aria-label", MUTO ? "Riaccendi la voce e i suoni" : "Spegni la voce e i suoni");
+  document.querySelectorAll("video").forEach(v => { v.muted = MUTO; });
+  if (MUTO) { vociInCoda = []; if (voceInCorso) voceInCorso.pause(); if (musica) musica.pause(); }
+  else if (!inPausa) { if (musica) musica.play().catch(() => {}); else avviaMusica(); }
+}
+$("audio").innerHTML = ALTOP(false); $("audio").addEventListener("click", cambiaAudio);
 function stop() { inPausa = !inPausa; $("pausa").classList.toggle("nascosto", !inPausa);
-  if (musica) { if (inPausa) musica.pause(); else musica.play().catch(() => {}); }
-  if (voceInCorso && !voceInCorso.ended) { if (inPausa) voceInCorso.pause(); else voceInCorso.play().catch(() => {}); } }
+  if (musica) { if (inPausa) musica.pause(); else if (!MUTO) musica.play().catch(() => {}); }
+  if (voceInCorso && !voceInCorso.ended) { if (inPausa) voceInCorso.pause(); else if (!MUTO) voceInCorso.play().catch(() => {}); } }
 function scala() {
   const W = window.innerWidth, H = window.innerHeight, s = Math.min(W / 1920, H / 1080);
   const p = $("palco");
