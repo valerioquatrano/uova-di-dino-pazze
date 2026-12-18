@@ -48,6 +48,7 @@ html,body{margin:0;height:100%;background:var(--carta);overflow:hidden;
 #pausa{position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(243,234,215,.94);z-index:20}
 #riprendi{left:860px;top:440px;width:200px;height:200px}
 #avanti{left:1720px;top:900px;width:160px;height:160px}
+#freccia-avanti{position:absolute;left:1760px;top:820px;width:80px;height:70px;animation:rimbalza .8s ease-in-out infinite;z-index:9}
 #sfondo-festa{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
 #festa{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none;z-index:10}
 #fine{position:absolute;left:0;top:130px;width:1920px;height:950px}
@@ -78,6 +79,7 @@ html,body{margin:0;height:100%;background:var(--carta);overflow:hidden;
   <p id="legge" class="scritta s48" style="left:40px;top:420px;width:1840px"></p>
   <p id="lezione1" class="scritta s64" style="left:40px;top:490px;width:1840px"></p>
   <p id="lezione2" class="scritta s64" style="left:40px;top:578px;width:1840px"></p>
+  <svg id="freccia-avanti" class="nascosto" viewBox="0 0 80 70"><path d="M40 6V50M18 30L40 54L62 30" fill="none" stroke="#CC1BA8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <div id="avanti" class="tasto luce nascosto" role="button" aria-label="Avanti">
     <svg viewBox="0 0 100 100" width="152" height="152"><polygon points="36,24 76,50 36,76" fill="#8CCB7E" stroke="#3B3550" stroke-width="4" stroke-linejoin="round"/></svg>
   </div>
@@ -986,8 +988,11 @@ async function fineLivello() {
   if (fr[1]) { await pausa(10); scrivi($("lezione2"), fr[1]); parla(fr[1]); }
   await pausa(5);
   $("avanti").classList.remove("nascosto");
+  $("freccia-avanti").classList.remove("nascosto");        // si capisce che si va avanti: freccia che indica il tasto + voce (Valerio 18/12/2026)
+  parla("Premi il tasto avanti!");
 }
 function avanti() {
+  $("freccia-avanti").classList.add("nascosto");
   if (inPausa) return;
   $("avanti").classList.add("nascosto");
   if (livello + 1 < LIVELLI.length) avviaLivello(livello + 1); else fineAttivita();
